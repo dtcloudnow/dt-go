@@ -21,6 +21,7 @@ func TestAuth_Login(t *testing.T) {
 	if resp == nil {
 		t.Error("Auth.Login returned nil response")
 	}
+
 	fmt.Println(resp.Body)
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {

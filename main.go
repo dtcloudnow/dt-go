@@ -172,12 +172,10 @@ func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (*Res
 		if resp.ContentLength == -1 || resp.ContentLength <= maxBodySlurpSize {
 			io.CopyN(io.Discard, resp.Body, maxBodySlurpSize)
 		}
-		// TODO: UNCOMMENT THAT PART
-		//if rerr := resp.Body.Close(); err == nil {
-		//	err = rerr
-		//}
+		if rerr := resp.Body.Close(); err == nil {
+			err = rerr
+		}
 	}()
-
 	response := newResponse(resp)
 
 	err = CheckResponse(resp)
