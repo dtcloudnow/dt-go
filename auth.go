@@ -19,7 +19,7 @@ type LoginResponse struct {
 }
 
 type AuthService interface {
-	Login(context.Context, LoginRequest) (*LoginResponse, *Response, error)
+	Login(context.Context, LoginRequest) (*LoginResponse, string, error)
 }
 
 type AuthServiceOp struct {
@@ -29,16 +29,16 @@ type AuthServiceOp struct {
 var _ AuthService = &AuthServiceOp{}
 
 // Login to CMP
-func (a *AuthServiceOp) Login(ctx context.Context, opt LoginRequest) (*LoginResponse, *Response, error) {
+func (a *AuthServiceOp) Login(ctx context.Context, opt LoginRequest) (*LoginResponse, string, error) {
 	path := authBasePath
 	path, err := addOptions(path, nil)
 	if err != nil {
-		return nil, nil, err
+		return nil, "", err
 	}
 
 	req, err := a.client.NewRequest(ctx, http.MethodPost, path, opt)
 	if err != nil {
-		return nil, nil, err
+		return nil, "", err
 	}
 
 	resp, err := a.client.Do(ctx, req, nil)
@@ -46,5 +46,12 @@ func (a *AuthServiceOp) Login(ctx context.Context, opt LoginRequest) (*LoginResp
 		return nil, resp, err
 	}
 
-	return nil, resp, err
+	jsonData := StringToJSON(resp)
+	data := &LoginResponse{
+		AccessToken:  jsonData["accessToken"].(string),
+		RefreshToken: jsonData["refreshToken"].(string),
+		Root:         jsonData["root"].(bool),
+	}
+
+	return data, resp, err
 }

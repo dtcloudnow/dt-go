@@ -161,10 +161,10 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 	return req, nil
 }
 
-func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (*Response, error) {
+func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (string, error) {
 	resp, err := DoRequestWithClient(ctx, c.HTTPClient, req)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 
 	defer func() {
@@ -176,27 +176,26 @@ func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (*Res
 			err = rerr
 		}
 	}()
-	response := newResponse(resp)
 
 	err = CheckResponse(resp)
 	if err != nil {
-		return response, err
+		return "", err
 	}
 
 	if resp.StatusCode != http.StatusNoContent && v != nil {
 		if w, ok := v.(io.Writer); ok {
 			_, err = io.Copy(w, resp.Body)
 			if err != nil {
-				return nil, err
+				return "", err
 			}
 		} else {
 			err = json.NewDecoder(resp.Body).Decode(v)
 			if err != nil {
-				return nil, err
+				return "", err
 			}
 		}
 	}
-
+	response := StreamToString(resp.Body)
 	return response, err
 }
 
@@ -247,4 +246,10 @@ func StreamToString(stream io.Reader) string {
 	buf := new(bytes.Buffer)
 	_, _ = buf.ReadFrom(stream)
 	return buf.String()
+}
+
+func StringToJSON(s string) map[string]interface{} {
+	var result map[string]interface{}
+	_ = json.Unmarshal([]byte(s), &result)
+	return result
 }

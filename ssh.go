@@ -13,7 +13,7 @@ type List []struct {
 }
 
 type SSHKeysService interface {
-	List(context.Context, interface{}) (List, *Response, error)
+	List(context.Context, interface{}) (List, string, error)
 }
 
 type SSHKeysServiceOp struct {
@@ -23,22 +23,22 @@ type SSHKeysServiceOp struct {
 var _ SSHKeysService = &SSHKeysServiceOp{}
 
 // List all SSH keys
-func (s *SSHKeysServiceOp) List(ctx context.Context, opt interface{}) (List, *Response, error) {
+func (s *SSHKeysServiceOp) List(ctx context.Context, opt interface{}) (List, string, error) {
 	path := sshKeysBasePath
 	path, err := addOptions(path, opt)
 	if err != nil {
-		return nil, nil, err
+		return nil, "", err
 	}
 
 	req, err := s.client.NewRequest(ctx, http.MethodGet, path, nil)
 	if err != nil {
-		return nil, nil, err
+		return nil, "", err
 	}
 
 	resp, err := s.client.Do(ctx, req, nil)
-	if err != nil {
-		return nil, resp, err
-	}
+	//if err != nil {
+	//	return nil, resp, err
+	//}
 
 	return nil, resp, err
 }
