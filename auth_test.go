@@ -7,7 +7,7 @@ import (
 )
 
 func TestAuth_Login(t *testing.T) {
-	setup()
+	setup(t)
 	defer teardown()
 
 	jsonData, _, err := client.Auth.Login(ctx, LoginRequest{

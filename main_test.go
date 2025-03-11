@@ -18,7 +18,7 @@ var (
 	server *httptest.Server
 )
 
-func setup() {
+func setup(t *testing.T) {
 	client = NewClient(nil) // Ensure NewClient initializes everything correctly
 
 	// Use dev API
@@ -27,6 +27,17 @@ func setup() {
 
 	// Use default HTTP client
 	client.HTTPClient = http.DefaultClient
+
+	jsonData, _, err := client.Auth.Login(ctx, LoginRequest{
+		Email:    "test@dt.net.tr",
+		Password: "Dt2023*.",
+	})
+	if err != nil {
+		t.Errorf("Auth.Login returned error: %v", err)
+	}
+	if jsonData == nil {
+		t.Error("Auth.Login returned nil response")
+	}
 }
 
 func teardown() {

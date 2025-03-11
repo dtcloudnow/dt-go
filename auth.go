@@ -31,10 +31,6 @@ var _ AuthService = &AuthServiceOp{}
 // Login to CMP
 func (a *AuthServiceOp) Login(ctx context.Context, opt LoginRequest) (*LoginResponse, string, error) {
 	path := authBasePath
-	path, err := addOptions(path, nil)
-	if err != nil {
-		return nil, "", err
-	}
 
 	req, err := a.client.NewRequest(ctx, http.MethodPost, path, opt)
 	if err != nil {
@@ -43,7 +39,7 @@ func (a *AuthServiceOp) Login(ctx context.Context, opt LoginRequest) (*LoginResp
 
 	resp, err := a.client.Do(ctx, req, nil)
 	if err != nil {
-		return nil, resp, err
+		return nil, "", err
 	}
 
 	jsonData := StringToJSON(resp)
@@ -53,5 +49,7 @@ func (a *AuthServiceOp) Login(ctx context.Context, opt LoginRequest) (*LoginResp
 		Root:         jsonData["root"].(bool),
 	}
 
-	return data, resp, err
+	a.client.Token = data.AccessToken
+
+	return data, data.AccessToken, nil
 }

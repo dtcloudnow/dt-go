@@ -20,6 +20,7 @@ const (
 type Client struct {
 	HTTPClient *http.Client
 	BaseURL    *url.URL
+	Token      string
 
 	// Services used for communicating with the API
 	SSHKeys SSHKeysService
@@ -111,7 +112,10 @@ func SetRequestHeaders(headers map[string]string) ClientOpt {
 }
 
 func SetToken(token string) ClientOpt {
-	return SetRequestHeaders(map[string]string{"x-auth": token})
+	return func(c *Client) error {
+		c.Token = token
+		return nil
+	}
 }
 
 func newResponse(r *http.Response) *Response {
@@ -132,10 +136,6 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 	switch method {
 	case http.MethodGet, http.MethodHead, http.MethodOptions:
 		req, err = http.NewRequest(method, u.String(), nil)
-		if err != nil {
-			return nil, err
-		}
-
 	default:
 		buf := new(bytes.Buffer)
 		if body != nil {
@@ -144,21 +144,35 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 				return nil, err
 			}
 		}
-
 		req, err = http.NewRequest(method, u.String(), buf)
-		if err != nil {
-			return nil, err
-		}
 		req.Header.Set("Content-Type", contentType)
+	}
+
+	if err != nil {
+		return nil, err
 	}
 
 	for k, v := range c.headers {
 		req.Header.Add(k, v)
 	}
 
+	if c.Token != "" {
+		req.Header.Set("x-auth", c.Token)
+	}
+
 	req.Header.Set("Accept", contentType)
 
 	return req, nil
+}
+
+func UnmarshalJSON[T interface{}](resp string) (T, error) {
+	var jsonData T
+	err := json.Unmarshal([]byte(resp), &jsonData)
+	if err != nil {
+		return jsonData, fmt.Errorf("error unmarshaling JSON: %w", err)
+	}
+
+	return jsonData, nil
 }
 
 func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (string, error) {
