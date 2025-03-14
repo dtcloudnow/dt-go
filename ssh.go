@@ -1,4 +1,4 @@
-package godo
+package dtgo
 
 import (
 	"context"
@@ -71,9 +71,9 @@ func (s *SSHKeysServiceOp) List(ctx context.Context, opt interface{}) (ListSshKe
 	resp, err := s.client.Do(ctx, req, nil)
 
 	jsonResp, _ := UnmarshalJSON[ListSshKeys](resp)
-	//if err != nil {
-	//	return nil, resp, err
-	//}
+	if err != nil {
+		return nil, resp, err
+	}
 
 	return jsonResp, resp, err
 }

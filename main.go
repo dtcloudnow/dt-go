@@ -1,4 +1,4 @@
-package godo
+package dtgo
 
 import (
 	"bytes"
@@ -21,27 +21,16 @@ type Client struct {
 	HTTPClient *http.Client
 	BaseURL    *url.URL
 	Token      string
-
-	// Services used for communicating with the API
-	SSHKeys SSHKeysService
-	Auth    AuthService
-
-	// Optional extra HTTP headers to set on every request to the API.
-	headers map[string]string
+	ServerId   string
+	SSHKeys    SSHKeysService
+	Auth       AuthService
+	Region     RegionService
+	headers    map[string]string
 }
 
-// Response is a DigitalOcean response. This wraps the standard http.Response returned from DigitalOcean.
-type Response struct {
-	*http.Response
-}
-
-// An ErrorResponse reports the error caused by an API request
 type ErrorResponse struct {
-	// HTTP response that caused this error
 	Response *http.Response
-
-	// Error message
-	Message string `json:"message"`
+	Message  string `json:"message"`
 }
 
 func addOptions(s string, opt interface{}) (string, error) {
@@ -80,6 +69,7 @@ func NewClient(httpClient *http.Client) *Client {
 
 	c.SSHKeys = &SSHKeysServiceOp{client: c}
 	c.Auth = &AuthServiceOp{client: c}
+	c.Region = &RegionServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
@@ -87,7 +77,6 @@ func NewClient(httpClient *http.Client) *Client {
 
 type ClientOpt func(*Client) error
 
-// SetBaseURL is a client option for setting the base URL.
 func SetBaseURL(bu string) ClientOpt {
 	return func(c *Client) error {
 		u, err := url.Parse(bu)
@@ -100,8 +89,6 @@ func SetBaseURL(bu string) ClientOpt {
 	}
 }
 
-// SetRequestHeaders sets optional HTTP headers on the client that are
-// sent on each HTTP request.
 func SetRequestHeaders(headers map[string]string) ClientOpt {
 	return func(c *Client) error {
 		for k, v := range headers {
@@ -113,29 +100,39 @@ func SetRequestHeaders(headers map[string]string) ClientOpt {
 
 func SetToken(token string) ClientOpt {
 	return func(c *Client) error {
-		c.Token = token
+		err := SetRequestHeaders(map[string]string{
+			"x-auth": token,
+		})(c)
+		if err != nil {
+			return err
+		}
 		return nil
 	}
 }
 
-func newResponse(r *http.Response) *Response {
-	response := Response{Response: r}
-
-	return &response
-}
-
-// NewRequest creates an API request. A relative URL can be provided in urlStr, which will be resolved to the
-// BaseURL of the Client. Relative URLS should always be specified without a preceding slash. If specified, the
-// value pointed to by body is JSON encoded and included in as the request body.
 func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body interface{}) (*http.Request, error) {
-	u, err := url.Parse(c.BaseURL.String() + urlStr)
+	fullURL := c.BaseURL.String() + urlStr
+	if c.ServerId != "" {
+		var err error
+		fullURL, err = addOptions(fullURL, struct {
+			ServerId string `url:"serverId"`
+		}{
+			ServerId: c.ServerId,
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	u, err := url.Parse(fullURL)
 	if err != nil {
 		return nil, err
 	}
+
 	var req *http.Request
 	switch method {
 	case http.MethodGet, http.MethodHead, http.MethodOptions:
-		req, err = http.NewRequest(method, u.String(), nil)
+		req, err = http.NewRequestWithContext(ctx, method, u.String(), nil)
 	default:
 		buf := new(bytes.Buffer)
 		if body != nil {
@@ -144,7 +141,7 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 				return nil, err
 			}
 		}
-		req, err = http.NewRequest(method, u.String(), buf)
+		req, err = http.NewRequestWithContext(ctx, method, u.String(), buf)
 		req.Header.Set("Content-Type", contentType)
 	}
 
@@ -152,15 +149,18 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 		return nil, err
 	}
 
+	req.Header.Set("Accept", contentType)
+
+	if c.Token != "" {
+		err := SetToken(c.Token)(c)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	for k, v := range c.headers {
 		req.Header.Add(k, v)
 	}
-
-	if c.Token != "" {
-		req.Header.Set("x-auth", c.Token)
-	}
-
-	req.Header.Set("Accept", contentType)
 
 	return req, nil
 }
@@ -213,12 +213,10 @@ func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (stri
 	return response, err
 }
 
-// DoRequest submits an HTTP request.
 func DoRequest(ctx context.Context, req *http.Request) (*http.Response, error) {
 	return DoRequestWithClient(ctx, http.DefaultClient, req)
 }
 
-// DoRequestWithClient submits an HTTP request using the specified client.
 func DoRequestWithClient(
 	ctx context.Context,
 	client *http.Client,
@@ -250,12 +248,10 @@ func CheckResponse(r *http.Response) error {
 	return errorResponse
 }
 
-// PtrTo returns a pointer to the provided input.
 func PtrTo[T any](v T) *T {
 	return &v
 }
 
-// StreamToString converts a reader to a string
 func StreamToString(stream io.Reader) string {
 	buf := new(bytes.Buffer)
 	_, _ = buf.ReadFrom(stream)
