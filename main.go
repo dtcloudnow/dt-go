@@ -22,10 +22,14 @@ type Client struct {
 	BaseURL    *url.URL
 	Token      string
 	ServerId   string
-	SSHKeys    SSHKeysService
-	Auth       AuthService
-	Region     RegionService
-	headers    map[string]string
+
+	SSHKeys     SSHKeysService
+	Auth        AuthService
+	Region      RegionService
+	FloatingIps FloatingIpsService
+	Backup      BackupService
+
+	headers map[string]string
 }
 
 type ErrorResponse struct {
