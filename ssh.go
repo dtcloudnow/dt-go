@@ -13,6 +13,7 @@ type SSHKeysService interface {
 	Create(context.Context, CreateSshKeyParams, interface{}) (*CreateSshKey, string, error)
 	GetDetails(context.Context, string, interface{}) (*GetSshKeyDetails, string, error)
 	Delete(context.Context, string, interface{}) (string, error)
+	Generate(context.Context, interface{}) (*GenerateSshKey, string, error)
 }
 
 type SSHKeysServiceOp struct {
@@ -53,6 +54,11 @@ type GetSshKeyDetails struct {
 		Id          int       `json:"id"`
 		UpdatedAt   time.Time `json:"updated_at"`
 	} `json:"keypair"`
+}
+
+type GenerateSshKey struct {
+	Base64PublicKey  string `json:"base64PublicKey"`
+	Base64PrivateKey string `json:"base64PrivateKey"`
 }
 
 // List all SSH keys
@@ -124,4 +130,19 @@ func (s *SSHKeysServiceOp) Delete(ctx context.Context, keyName string, opt inter
 	resp, err := s.client.Do(ctx, req, nil)
 
 	return resp, err
+}
+
+func (s *SSHKeysServiceOp) Generate(ctx context.Context, opt interface{}) (*GenerateSshKey, string, error) {
+	path := sshKeysBasePath + "/generate"
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return nil, "", err
+	}
+	req, err := s.client.NewRequest(ctx, http.MethodPost, path, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	resp, err := s.client.Do(ctx, req, nil)
+	jsonResp, _ := UnmarshalJSON[*GenerateSshKey](resp)
+	return jsonResp, resp, err
 }

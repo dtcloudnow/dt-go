@@ -74,6 +74,8 @@ func NewClient(httpClient *http.Client) *Client {
 	c.SSHKeys = &SSHKeysServiceOp{client: c}
 	c.Auth = &AuthServiceOp{client: c}
 	c.Region = &RegionServiceOp{client: c}
+	c.FloatingIps = &FloatingIpsServiceOp{client: c}
+	c.Backup = &BackupServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
