@@ -35,7 +35,7 @@ type ListBackups []struct {
 
 type CreateBackupParams struct {
 	Name     string `json:"name"`
-	VolumeID string `json:"volume_id"`
+	VolumeID string `json:"volumeId"`
 }
 
 type CreateBackup struct {
@@ -80,11 +80,9 @@ type RestoreBackupParams struct {
 }
 
 type RestoreBackup struct {
-	Restore struct {
-		BackupID   string `json:"backup_id"`
-		VolumeID   string `json:"volume_id"`
-		VolumeName string `json:"volume_name"`
-	} `json:"restore"`
+	BackupID   string `json:"backup_id"`
+	VolumeID   string `json:"volume_id"`
+	VolumeName string `json:"volume_name"`
 }
 
 func (b *BackupServiceOp) List(ctx context.Context, opt interface{}) (ListBackups, string, error) {
