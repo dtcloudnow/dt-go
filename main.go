@@ -28,6 +28,7 @@ type Client struct {
 	Region      RegionService
 	FloatingIps FloatingIpsService
 	Backup      BackupService
+	Flavor      FlavorsService
 
 	headers map[string]string
 }
@@ -76,6 +77,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.Region = &RegionServiceOp{client: c}
 	c.FloatingIps = &FloatingIpsServiceOp{client: c}
 	c.Backup = &BackupServiceOp{client: c}
+	c.Flavor = &FlavorsServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
