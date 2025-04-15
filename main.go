@@ -30,6 +30,7 @@ type Client struct {
 	Backup      BackupService
 	Flavor      FlavorsService
 	Limit       LimitsService
+	Network     NetworksService
 
 	headers map[string]string
 }
@@ -80,6 +81,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.Backup = &BackupServiceOp{client: c}
 	c.Flavor = &FlavorsServiceOp{client: c}
 	c.Limit = &LimitsServiceOp{client: c}
+	c.Network = &NetworksServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
