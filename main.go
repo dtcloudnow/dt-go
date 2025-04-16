@@ -31,6 +31,7 @@ type Client struct {
 	Flavor      FlavorsService
 	Limit       LimitsService
 	Network     NetworksService
+	Router      RoutersService
 
 	headers map[string]string
 }
@@ -82,6 +83,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.Flavor = &FlavorsServiceOp{client: c}
 	c.Limit = &LimitsServiceOp{client: c}
 	c.Network = &NetworksServiceOp{client: c}
+	c.Router = &RoutersServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
