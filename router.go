@@ -21,6 +21,9 @@ type RoutersService interface {
 	UpdateRouter(context.Context, string, UpdateRouterParams, interface{}) (*GetRouterDetails, string, error)
 	UpdateStaticRoute(context.Context, string, UpdateStaticRouteParams, interface{}) (*GetRouterDetails, string, error)
 	DeleteExternalGatewayFromRouter(context.Context, string, interface{}) (*GetRouterDetails, string, error)
+	CreateRouter(context.Context, CreateRouterParams, interface{}) (*CreateRouter, string, error)
+	AttachExternalGatewayToRouter(context.Context, string, AttachExternalGatewayToRouterParams, interface{}) (*GetRouterDetails, string, error)
+	AttachInterfaceToRouter(context.Context, string, AttachInterfaceToRouterParams, interface{}) (*GetRouterDetails, string, error)
 }
 
 type RoutersServiceOp struct {
@@ -102,6 +105,63 @@ type UpdateStaticRouteParams struct {
 	Nexthop        string `json:"nexthop"`
 	NewDestination string `json:"newDestination"`
 	NewNextHop     string `json:"newNextHop"`
+}
+
+type CreateRouterParams struct {
+	Name               string              `json:"name"`
+	ExternalNetworkId  string              `json:"external_networkId"`
+	ExternalEnableSnat bool                `json:"external_enableSnat"`
+	SubnetIds          []map[string]string `json:"subnetIds,omitempty"`
+}
+
+type CreateRouter struct {
+	Router struct {
+		ID                  string `json:"id"`
+		Name                string `json:"name"`
+		TenantID            string `json:"tenant_id"`
+		AdminStateUp        bool   `json:"admin_state_up"`
+		Status              string `json:"status"`
+		ExternalGatewayInfo struct {
+			NetworkID        string `json:"network_id"`
+			ExternalFixedIps []struct {
+				SubnetID  string `json:"subnet_id"`
+				IPAddress string `json:"ip_address"`
+			} `json:"external_fixed_ips"`
+			EnableSnat bool `json:"enable_snat"`
+		} `json:"external_gateway_info"`
+		Description           string        `json:"description"`
+		AvailabilityZones     []interface{} `json:"availability_zones"`
+		AvailabilityZoneHints []interface{} `json:"availability_zone_hints"`
+		Routes                []struct {
+			Destination string `json:"destination"`
+			Nexthop     string `json:"nexthop"`
+		} `json:"routes"`
+		FlavorID       interface{}   `json:"flavor_id"`
+		Tags           []interface{} `json:"tags"`
+		CreatedAt      time.Time     `json:"created_at"`
+		UpdatedAt      time.Time     `json:"updated_at"`
+		RevisionNumber int           `json:"revision_number"`
+		ProjectID      string        `json:"project_id"`
+	} `json:"router"`
+}
+
+type FixedIP struct {
+	IPVersion int    `json:"ip_version,omitempty"`
+	IPAddress string `json:"ip_address,omitempty"`
+}
+
+type AttachExternalGatewayToRouterParams struct {
+	ExternalGatewayInfo struct {
+		NetworkId        string    `json:"network_id"`
+		EnableSnat       bool      `json:"enable_snat"`
+		ExternalFixedIPs []FixedIP `json:"external_fixed_ips"`
+	} `json:"external_gateway_info"`
+}
+
+type AttachInterfaceToRouterParams struct {
+	PortSecurityEnabled bool      `json:"port_security_enabled"`
+	NetworkId           string    `json:"network_id"`
+	FixedIPs            []FixedIP `json:"fixed_ips"`
 }
 
 // ListRouters that retrieves the list of routers
@@ -303,6 +363,63 @@ func (r *RoutersServiceOp) DeleteExternalGatewayFromRouter(ctx context.Context, 
 		"external_gateway_info": nil,
 	}
 	req, err := r.client.NewRequest(ctx, http.MethodPut, path, body)
+	if err != nil {
+		return nil, "", err
+	}
+	resp, err := r.client.Do(ctx, req, nil)
+	jsonResp, _ := UnmarshalJSON[*GetRouterDetails](resp)
+	if err != nil {
+		return nil, resp, err
+	}
+	return jsonResp, resp, err
+}
+
+// CreateRouter creates a new router
+func (r *RoutersServiceOp) CreateRouter(ctx context.Context, params CreateRouterParams, opt interface{}) (*CreateRouter, string, error) {
+	path := routersBasePath
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return nil, "", err
+	}
+	req, err := r.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return nil, "", err
+	}
+	resp, err := r.client.Do(ctx, req, nil)
+	jsonResp, _ := UnmarshalJSON[*CreateRouter](resp)
+	if err != nil {
+		return nil, resp, err
+	}
+	return jsonResp, resp, err
+}
+
+// AttachExternalGatewayToRouter attaches an external gateway to a router
+func (r *RoutersServiceOp) AttachExternalGatewayToRouter(ctx context.Context, routerId string, params AttachExternalGatewayToRouterParams, opt interface{}) (*GetRouterDetails, string, error) {
+	path := fmt.Sprintf("%s/%s/update", routersBasePath, routerId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return nil, "", err
+	}
+	req, err := r.client.NewRequest(ctx, http.MethodPut, path, params)
+	if err != nil {
+		return nil, "", err
+	}
+	resp, err := r.client.Do(ctx, req, nil)
+	jsonResp, _ := UnmarshalJSON[*GetRouterDetails](resp)
+	if err != nil {
+		return nil, resp, err
+	}
+	return jsonResp, resp, err
+}
+
+// AttachInterfaceToRouter attaches an interface to a router
+func (r *RoutersServiceOp) AttachInterfaceToRouter(ctx context.Context, routerId string, params AttachInterfaceToRouterParams, opt interface{}) (*GetRouterDetails, string, error) {
+	path := fmt.Sprintf("%s/%s/interfaces", routersBasePath, routerId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return nil, "", err
+	}
+	req, err := r.client.NewRequest(ctx, http.MethodPut, path, params)
 	if err != nil {
 		return nil, "", err
 	}
