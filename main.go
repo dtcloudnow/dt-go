@@ -34,6 +34,7 @@ type Client struct {
 	Router      RoutersService
 	Image       ImagesService
 	BackupPlan  BackupPlanService
+	Volume      VolumesService
 
 	headers map[string]string
 }
@@ -88,6 +89,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.Router = &RoutersServiceOp{client: c}
 	c.Image = &ImagesServiceOp{client: c}
 	c.BackupPlan = &BackupPlanServiceOp{client: c}
+	c.Volume = &VolumesServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
