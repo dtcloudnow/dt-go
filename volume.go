@@ -19,6 +19,7 @@ type VolumesService interface {
 	AttachVolumeToVm(context.Context, string, string, interface{}) (string, error)
 	DetachVolumeFromVm(context.Context, string, string, interface{}) (string, error)
 	CloneVolume(context.Context, string, CreateVolumeParams, interface{}) (UpdateVolume, string, error)
+	PerformActionOnVolume(context.Context, string, PerformActionParams, interface{}) (string, error)
 }
 
 type VolumesServiceOp struct {
@@ -119,6 +120,32 @@ type UpdateVolume struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	VolumeType  string `json:"volume_type"`
+}
+
+type OsExtend struct {
+	NewSize int `json:"new_size"`
+}
+
+type OsUploadImage struct {
+	ImageName       string `json:"image_name"`
+	DiskFormat      string `json:"disk_format"`
+	ContainerFormat string `json:"container_format"`
+	Visibility      string `json:"visibility"`
+}
+
+type Revert struct {
+	SnapshotId string `json:"snapshot_id"`
+}
+
+type OsRetype struct {
+	NewType string `json:"new_type"`
+}
+
+type PerformActionParams struct {
+	OsExtend      *OsExtend      `json:"osExtend,omitempty"`
+	OsUploadImage *OsUploadImage `json:"osUploadImage,omitempty"`
+	Revert        *Revert        `json:"revert,omitempty"`
+	OsRetype      *OsRetype      `json:"osRetype,omitempty"`
 }
 
 // ListVolumes that retrieves the list of volumes
@@ -306,4 +333,22 @@ func (v *VolumesServiceOp) CloneVolume(ctx context.Context, volumeId string, par
 		return UpdateVolume{}, resp, err
 	}
 	return jsonResp, resp, err
+}
+
+// PerformActionOnVolume that performs an action on a volume
+func (v *VolumesServiceOp) PerformActionOnVolume(ctx context.Context, volumeId string, params PerformActionParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/actions", volumesBasePath, volumeId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := v.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := v.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
 }
