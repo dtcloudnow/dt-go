@@ -23,19 +23,20 @@ type Client struct {
 	Token      string
 	ServerId   string
 
-	SSHKeys     SSHKeysService
-	Auth        AuthService
-	Region      RegionService
-	FloatingIps FloatingIpsService
-	Backup      BackupService
-	Flavor      FlavorsService
-	Limit       LimitsService
-	Network     NetworksService
-	Router      RoutersService
-	Image       ImagesService
-	BackupPlan  BackupPlanService
-	Volume      VolumesService
-	Snapshot    SnapshotsService
+	SSHKeys       SSHKeysService
+	Auth          AuthService
+	Region        RegionService
+	FloatingIps   FloatingIpsService
+	Backup        BackupService
+	Flavor        FlavorsService
+	Limit         LimitsService
+	Network       NetworksService
+	Router        RoutersService
+	Image         ImagesService
+	BackupPlan    BackupPlanService
+	Volume        VolumesService
+	Snapshot      SnapshotsService
+	SecurityGroup SecurityGroupsService
 
 	headers map[string]string
 }
@@ -92,6 +93,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.BackupPlan = &BackupPlanServiceOp{client: c}
 	c.Volume = &VolumesServiceOp{client: c}
 	c.Snapshot = &SnapshotsServiceOp{client: c}
+	c.SecurityGroup = &SecurityGroupsServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
