@@ -42,8 +42,7 @@ type Client struct {
 }
 
 type ErrorResponse struct {
-	Response *http.Response
-	Message  string `json:"message"`
+	Body any
 }
 
 func addOptions(s string, opt interface{}) (string, error) {
@@ -250,28 +249,48 @@ func DoRequestWithClient(
 }
 
 func (r *ErrorResponse) Error() string {
-	var attempted string
-	return fmt.Sprintf("%v %v: %d %v%s",
-		r.Response.Request.Method, r.Response.Request.URL, r.Response.StatusCode, r.Message, attempted)
+	var bodyStr string
+	if r.Body != nil {
+		if b, err := json.MarshalIndent(r.Body, "", "  "); err == nil {
+			bodyStr = string(b)
+		} else {
+			bodyStr = fmt.Sprintf("%v", r.Body)
+		}
+	} else {
+		bodyStr = "<empty body>"
+	}
+
+	return fmt.Sprintf("Error: %s", bodyStr)
 }
 
 func CheckResponse(r *http.Response) error {
 	if c := r.StatusCode; c >= 200 && c <= 299 {
 		return nil
 	}
+	defer r.Body.Close()
 
-	errorResponse := &ErrorResponse{Response: r}
+	errorResponse := &ErrorResponse{}
+
 	data, err := io.ReadAll(r.Body)
-	if err == nil && len(data) > 0 {
-		err := json.Unmarshal(data, errorResponse)
-		if err != nil {
-			errorResponse.Message = string(data)
-		}
+	if err != nil {
+		errorResponse.Body = fmt.Sprintf("response body read error: %v", err)
+		return errorResponse
+	}
+
+	if len(data) == 0 {
+		errorResponse.Body = "<empty body>"
+		return errorResponse
+	}
+
+	var parsedBody any
+	if err := json.Unmarshal(data, &parsedBody); err != nil {
+		errorResponse.Body = string(data)
+	} else {
+		errorResponse.Body = parsedBody
 	}
 
 	return errorResponse
 }
-
 func PtrTo[T any](v T) *T {
 	return &v
 }
