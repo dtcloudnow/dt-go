@@ -26,6 +26,7 @@ type VirtualMachinesService interface {
 	PerformVmAction(context.Context, string, PerformVmActionParams, interface{}) (string, error)
 	AttachNetworkInterfaceToVm(context.Context, string, AttachNetworkInterfaceToVmParams, interface{}) (string, error)
 	UpdateNetworkInterface(context.Context, string, string, UpdateNetworkInterfaceParams, interface{}) (string, error)
+	CreateVirtualMachine(context.Context, CreateVirtualMachineParams, interface{}) (string, error)
 }
 
 type VirtualMachinesServiceOp struct {
@@ -129,6 +130,42 @@ type UpdateNetworkInterfaceParams struct {
 	PortSecurityEnabled bool      `json:"port_security_enabled,omitempty"`
 	SecurityGroups      []string  `json:"security_groups,omitempty"`
 	FixedIPs            []FixedIP `json:"fixed_ips,omitempty"`
+}
+
+type VmNetwork struct {
+	UUID                string    `json:"uuid"`
+	FixedIPs            []FixedIP `json:"fixed_ips"`
+	PortSecurityEnabled bool      `json:"port_security_enabled"`
+	SecurityGroups      []string  `json:"security_groups"`
+}
+type VZExtra struct {
+	Name string `json:"name"`
+}
+type BlockDevice struct {
+	BootIndex           int      `json:"boot_index"`
+	UUID                string   `json:"uuid,omitempty"`
+	VolumeSize          int      `json:"volume_size"`
+	SourceType          string   `json:"source_type"`
+	DeviceType          string   `json:"device_type"`
+	DestinationType     string   `json:"destination_type"`
+	DeleteOnTermination bool     `json:"delete_on_termination"`
+	VolumeType          string   `json:"volume_type,omitempty"`
+	VZExtra             *VZExtra `json:"vz_extra,omitempty"`
+}
+type Script struct {
+	Os          string `json:"os,omitempty"`
+	Password    string `json:"password,omitempty"`
+	Hostname    string `json:"hostname,omitempty"`
+	Username    string `json:"username,omitempty"`
+	DisableRoot bool   `json:"disable_root,omitempty"`
+}
+type CreateVirtualMachineParams struct {
+	Name               string        `json:"name"`
+	KeyName            string        `json:"key_name,omitempty"`
+	FlavorRef          string        `json:"flavorRef"`
+	Networks           []VmNetwork   `json:"networks"`
+	BlockDeviceMapping []BlockDevice `json:"block_device_mapping_v2"`
+	Script             *Script       `json:"script,omitempty"`
 }
 
 // ListVirtualMachines returns a list of virtual machines.
@@ -416,6 +453,24 @@ func (vm *VirtualMachinesServiceOp) UpdateNetworkInterface(ctx context.Context, 
 		return "", err
 	}
 	req, err := vm.client.NewRequest(ctx, http.MethodPut, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := vm.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// CreateVirtualMachine creates a new virtual machine.
+func (vm *VirtualMachinesServiceOp) CreateVirtualMachine(ctx context.Context, params CreateVirtualMachineParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s", virtualMachinesBasePath)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := vm.client.NewRequest(ctx, http.MethodPost, path, params)
 	if err != nil {
 		return "", err
 	}
