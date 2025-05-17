@@ -31,6 +31,10 @@ type LoadBalancersService interface {
 	UpdateLoadBalancerHealthMonitor(context.Context, string, string, UpdateLoadBalancerHealthMonitorParams, interface{}) (string, error)
 	DeleteLoadBalancerHealthMonitor(context.Context, string, string, interface{}) (string, error)
 	CreateLoadBalancer(context.Context, CreateLoadBalancerParams, interface{}) (string, error)
+	UpdateLoadBalancerListener(context.Context, string, string, UpdateLoadBalancerListenerParams, interface{}) (string, error)
+	CreateLoadBalancerBalancingPool(context.Context, string, CreateLoadBalancerBalancingPoolParams, interface{}) (string, error)
+	CreateLoadBalancerMember(context.Context, string, string, CreateLoadBalancerMemberParams, interface{}) (string, error)
+	UpdateLoadBalancerMember(context.Context, string, string, string, UpdateLoadBalancerMemberParams, interface{}) (string, error)
 }
 
 type LoadBalancersServiceOp struct {
@@ -80,16 +84,16 @@ type UpdateLoadBalancerParams struct {
 }
 
 type InsertHeaders struct {
-	XForwardedFor       string `json:"X-Forwarded-For"`
-	XForwardedPort      string `json:"X-Forwarded-Port"`
-	XSSLClientCN        string `json:"X-SSL-Client-CN"`
-	XSSLClientDN        string `json:"X-SSL-Client-DN"`
-	XSSLClientHasCert   string `json:"X-SSL-Client-Has-Cert"`
-	XSSLClientVerify    string `json:"X-SSL-Client-Verify"`
-	XSSLClientNotAfter  string `json:"X-SSL-Client-Not-After"`
-	XSSLClientNotBefore string `json:"X-SSL-Client-Not-Before"`
-	XSSLClientSHA1      string `json:"X-SSL-Client-SHA1"`
-	XSSLIssuer          string `json:"X-SSL-Issuer"`
+	XForwardedFor       string `json:"X-Forwarded-For,omitempty"`
+	XForwardedPort      string `json:"X-Forwarded-Port,omitempty"`
+	XSSLClientCN        string `json:"X-SSL-Client-CN,omitempty"`
+	XSSLClientDN        string `json:"X-SSL-Client-DN,omitempty"`
+	XSSLClientHasCert   string `json:"X-SSL-Client-Has-Cert,omitempty"`
+	XSSLClientVerify    string `json:"X-SSL-Client-Verify,omitempty"`
+	XSSLClientNotAfter  string `json:"X-SSL-Client-Not-After,omitempty"`
+	XSSLClientNotBefore string `json:"X-SSL-Client-Not-Before,omitempty"`
+	XSSLClientSHA1      string `json:"X-SSL-Client-SHA1,omitempty"`
+	XSSLIssuer          string `json:"X-SSL-Issuer,omitempty"`
 }
 
 type ListLoadBalancerListeners []struct {
@@ -274,6 +278,70 @@ type CreateLoadBalancerParams struct {
 	FlavorID          string `json:"flavorId"`
 	ExternalNetworkID string `json:"external_network_id,omitempty"`
 	NetworkType       string `json:"networkType"`
+}
+
+type UpdateLoadBalancerListenerParams struct {
+	Description          string        `json:"description,omitempty"`
+	AdminStateUp         *bool         `json:"admin_state_up,omitempty"`
+	ConnectionLimit      *int          `json:"connection_limit,omitempty"`
+	Name                 string        `json:"name,omitempty"`
+	DefaultPoolID        string        `json:"default_pool_id,omitempty"`
+	AllowedCIDRs         []string      `json:"allowed_cidrs,omitempty"`
+	InsertHeaders        InsertHeaders `json:"insert_headers,omitempty"`
+	TimeoutClientData    *int          `json:"timeout_client_data,omitempty"`
+	TimeoutMemberConnect *int          `json:"timeout_member_connect,omitempty"`
+	TimeoutMemberData    *int          `json:"timeout_member_data,omitempty"`
+}
+
+type Member struct {
+	Address         string `json:"address"`
+	ComputeServerID string `json:"compute_server_id"`
+	ProtocolPort    int    `json:"protocol_port"`
+}
+
+type CreateLoadBalancerBalancingPoolParams struct {
+	StickySession        bool          `json:"sticky_session"`
+	Certificate          string        `json:"certificate,omitempty"`
+	PrivateKey           string        `json:"private_key,omitempty"`
+	Interval             int           `json:"interval"`
+	Timeout              int           `json:"timeout"`
+	HealthyThreshold     int           `json:"healthy_threshold"`
+	UnhealthyThreshold   int           `json:"unhealthy_threshold"`
+	Type                 string        `json:"type"`
+	URLPath              string        `json:"url_path,omitempty"`
+	BackendProtocol      string        `json:"backend_protocol"`
+	BackendPort          int           `json:"backend_protocol_port"`
+	LBAlgorithm          string        `json:"lb_algorithm"`
+	LBProtocol           string        `json:"lb_protocol"`
+	LBPort               int           `json:"lb_port"`
+	ConnectionLimit      *int          `json:"connection_limit,omitempty"`
+	AllowedCIDRs         []string      `json:"allowed_cidrs,omitempty"`
+	InsertHeaders        InsertHeaders `json:"insert_headers,omitempty"`
+	TimeoutClientData    *int          `json:"timeout_client_data,omitempty"`
+	TimeoutMemberConnect *int          `json:"timeout_member_connect,omitempty"`
+	TimeoutMemberData    *int          `json:"timeout_member_data,omitempty"`
+	Members              []Member      `json:"members"`
+}
+
+type CreateLoadBalancerMemberParams struct {
+	Name            string  `json:"name,omitempty"`
+	Weight          *int    `json:"weight,omitempty"`
+	AdminStateUp    *bool   `json:"admin_state_up,omitempty"`
+	MonitorPort     *int    `json:"monitor_port,omitempty"`
+	MonitorAddress  *string `json:"monitor_address,omitempty"`
+	Backup          *bool   `json:"backup,omitempty"`
+	Address         string  `json:"address"`
+	ComputeServerID string  `json:"compute_server_id"`
+	ProtocolPort    *int    `json:"protocol_port,omitempty"`
+}
+
+type UpdateLoadBalancerMemberParams struct {
+	Name           string `json:"name,omitempty"`
+	Weight         *int   `json:"weight,omitempty"`
+	Enabled        *bool  `json:"enabled,omitempty"`
+	MonitorPort    *int   `json:"monitor_port,omitempty"`
+	MonitorAddress string `json:"monitor_address,omitempty"`
+	Backup         *bool  `json:"backup,omitempty"`
 }
 
 // ListLoadBalancers retrieves a list of load balancers
@@ -671,6 +739,78 @@ func (lb *LoadBalancersServiceOp) CreateLoadBalancer(ctx context.Context, params
 		return "", err
 	}
 	req, err := lb.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := lb.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// UpdateLoadBalancerListener updates a load balancer listener
+func (lb *LoadBalancersServiceOp) UpdateLoadBalancerListener(ctx context.Context, id string, listenerId string, params UpdateLoadBalancerListenerParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/listeners/%s", loadBalancersBasePath, id, listenerId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := lb.client.NewRequest(ctx, http.MethodPut, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := lb.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// CreateLoadBalancerBalancingPool creates a new load balancer balancing pool
+func (lb *LoadBalancersServiceOp) CreateLoadBalancerBalancingPool(ctx context.Context, id string, params CreateLoadBalancerBalancingPoolParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/bp", loadBalancersBasePath, id)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := lb.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := lb.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// CreateLoadBalancerMember creates a new load balancer member
+func (lb *LoadBalancersServiceOp) CreateLoadBalancerMember(ctx context.Context, id string, poolId string, params CreateLoadBalancerMemberParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/%s/members", loadBalancersBasePath, id, poolId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := lb.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := lb.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// UpdateLoadBalancerMember updates a load balancer member
+func (lb *LoadBalancersServiceOp) UpdateLoadBalancerMember(ctx context.Context, id string, poolId string, memberId string, params UpdateLoadBalancerMemberParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/%s/members/%s", loadBalancersBasePath, id, poolId, memberId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := lb.client.NewRequest(ctx, http.MethodPut, path, params)
 	if err != nil {
 		return "", err
 	}
