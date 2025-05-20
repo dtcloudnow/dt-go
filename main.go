@@ -39,6 +39,7 @@ type Client struct {
 	SecurityGroup  SecurityGroupsService
 	VirtualMachine VirtualMachinesService
 	LoadBalancer   LoadBalancersService
+	VPN            VPNsService
 
 	headers map[string]string
 }
@@ -97,6 +98,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.SecurityGroup = &SecurityGroupsServiceOp{client: c}
 	c.VirtualMachine = &VirtualMachinesServiceOp{client: c}
 	c.LoadBalancer = &LoadBalancersServiceOp{client: c}
+	c.VPN = &VPNsServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
