@@ -1,4 +1,4 @@
-module dtgo
+module git.dt.net.tr/cmp-management/dt-go
 
 go 1.23.2
 
