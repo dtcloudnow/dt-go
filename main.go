@@ -1,4 +1,4 @@
-package godo
+package dtgo
 
 import (
 	"bytes"
@@ -20,27 +20,34 @@ const (
 type Client struct {
 	HTTPClient *http.Client
 	BaseURL    *url.URL
+	Token      string
+	ServerId   string
 
-	// Services used for communicating with the API
-	SSHKeys SSHKeysService
-	Auth    AuthService
+	SSHKeys        SSHKeysService
+	Auth           AuthService
+	Region         RegionService
+	FloatingIps    FloatingIpsService
+	Backup         BackupService
+	Flavor         FlavorsService
+	Limit          LimitsService
+	Network        NetworksService
+	Router         RoutersService
+	Image          ImagesService
+	BackupPlan     BackupPlanService
+	Volume         VolumesService
+	Snapshot       SnapshotsService
+	SecurityGroup  SecurityGroupsService
+	VirtualMachine VirtualMachinesService
+	LoadBalancer   LoadBalancersService
+	VPN            VPNsService
+	Kubernetes     KubernetesService
 
-	// Optional extra HTTP headers to set on every request to the API.
 	headers map[string]string
 }
 
-// Response is a DigitalOcean response. This wraps the standard http.Response returned from DigitalOcean.
-type Response struct {
-	*http.Response
-}
-
-// An ErrorResponse reports the error caused by an API request
 type ErrorResponse struct {
-	// HTTP response that caused this error
-	Response *http.Response
-
-	// Error message
-	Message string `json:"message"`
+	Message string
+	RawBody any
 }
 
 func addOptions(s string, opt interface{}) (string, error) {
@@ -79,6 +86,22 @@ func NewClient(httpClient *http.Client) *Client {
 
 	c.SSHKeys = &SSHKeysServiceOp{client: c}
 	c.Auth = &AuthServiceOp{client: c}
+	c.Region = &RegionServiceOp{client: c}
+	c.FloatingIps = &FloatingIpsServiceOp{client: c}
+	c.Backup = &BackupServiceOp{client: c}
+	c.Flavor = &FlavorsServiceOp{client: c}
+	c.Limit = &LimitsServiceOp{client: c}
+	c.Network = &NetworksServiceOp{client: c}
+	c.Router = &RoutersServiceOp{client: c}
+	c.Image = &ImagesServiceOp{client: c}
+	c.BackupPlan = &BackupPlanServiceOp{client: c}
+	c.Volume = &VolumesServiceOp{client: c}
+	c.Snapshot = &SnapshotsServiceOp{client: c}
+	c.SecurityGroup = &SecurityGroupsServiceOp{client: c}
+	c.VirtualMachine = &VirtualMachinesServiceOp{client: c}
+	c.LoadBalancer = &LoadBalancersServiceOp{client: c}
+	c.VPN = &VPNsServiceOp{client: c}
+	c.Kubernetes = &KubernetesServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
@@ -86,7 +109,6 @@ func NewClient(httpClient *http.Client) *Client {
 
 type ClientOpt func(*Client) error
 
-// SetBaseURL is a client option for setting the base URL.
 func SetBaseURL(bu string) ClientOpt {
 	return func(c *Client) error {
 		u, err := url.Parse(bu)
@@ -99,8 +121,6 @@ func SetBaseURL(bu string) ClientOpt {
 	}
 }
 
-// SetRequestHeaders sets optional HTTP headers on the client that are
-// sent on each HTTP request.
 func SetRequestHeaders(headers map[string]string) ClientOpt {
 	return func(c *Client) error {
 		for k, v := range headers {
@@ -111,31 +131,40 @@ func SetRequestHeaders(headers map[string]string) ClientOpt {
 }
 
 func SetToken(token string) ClientOpt {
-	return SetRequestHeaders(map[string]string{"x-auth": token})
-}
-
-func newResponse(r *http.Response) *Response {
-	response := Response{Response: r}
-
-	return &response
-}
-
-// NewRequest creates an API request. A relative URL can be provided in urlStr, which will be resolved to the
-// BaseURL of the Client. Relative URLS should always be specified without a preceding slash. If specified, the
-// value pointed to by body is JSON encoded and included in as the request body.
-func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body interface{}) (*http.Request, error) {
-	u, err := url.Parse(c.BaseURL.String() + urlStr)
-	if err != nil {
-		return nil, err
+	return func(c *Client) error {
+		err := SetRequestHeaders(map[string]string{
+			"x-auth": token,
+		})(c)
+		if err != nil {
+			return err
+		}
+		return nil
 	}
-	var req *http.Request
-	switch method {
-	case http.MethodGet, http.MethodHead, http.MethodOptions:
-		req, err = http.NewRequest(method, u.String(), nil)
+}
+
+func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body interface{}) (*http.Request, error) {
+	fullURL := c.BaseURL.String() + urlStr
+	if c.ServerId != "" {
+		var err error
+		fullURL, err = addOptions(fullURL, struct {
+			ServerId string `url:"serverId"`
+		}{
+			ServerId: c.ServerId,
+		})
 		if err != nil {
 			return nil, err
 		}
+	}
 
+	u, err := url.Parse(fullURL)
+	if err != nil {
+		return nil, err
+	}
+
+	var req *http.Request
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		req, err = http.NewRequestWithContext(ctx, method, u.String(), nil)
 	default:
 		buf := new(bytes.Buffer)
 		if body != nil {
@@ -144,27 +173,44 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 				return nil, err
 			}
 		}
+		req, err = http.NewRequestWithContext(ctx, method, u.String(), buf)
+		req.Header.Set("Content-Type", contentType)
+	}
 
-		req, err = http.NewRequest(method, u.String(), buf)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("Accept", contentType)
+
+	if c.Token != "" {
+		err := SetToken(c.Token)(c)
 		if err != nil {
 			return nil, err
 		}
-		req.Header.Set("Content-Type", contentType)
 	}
 
 	for k, v := range c.headers {
 		req.Header.Add(k, v)
 	}
 
-	req.Header.Set("Accept", contentType)
-
 	return req, nil
 }
 
-func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (*Response, error) {
+func UnmarshalJSON[T interface{}](resp string) (T, error) {
+	var jsonData T
+	err := json.Unmarshal([]byte(resp), &jsonData)
+	if err != nil {
+		return jsonData, fmt.Errorf("error unmarshaling JSON: %w", err)
+	}
+
+	return jsonData, nil
+}
+
+func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (string, error) {
 	resp, err := DoRequestWithClient(ctx, c.HTTPClient, req)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 
 	defer func() {
@@ -172,42 +218,37 @@ func (c *Client) Do(ctx context.Context, req *http.Request, v interface{}) (*Res
 		if resp.ContentLength == -1 || resp.ContentLength <= maxBodySlurpSize {
 			io.CopyN(io.Discard, resp.Body, maxBodySlurpSize)
 		}
-		// TODO: UNCOMMENT THAT PART
-		//if rerr := resp.Body.Close(); err == nil {
-		//	err = rerr
-		//}
+		if rerr := resp.Body.Close(); err == nil {
+			err = rerr
+		}
 	}()
-
-	response := newResponse(resp)
 
 	err = CheckResponse(resp)
 	if err != nil {
-		return response, err
+		return "", err
 	}
 
 	if resp.StatusCode != http.StatusNoContent && v != nil {
 		if w, ok := v.(io.Writer); ok {
 			_, err = io.Copy(w, resp.Body)
 			if err != nil {
-				return nil, err
+				return "", err
 			}
 		} else {
 			err = json.NewDecoder(resp.Body).Decode(v)
 			if err != nil {
-				return nil, err
+				return "", err
 			}
 		}
 	}
-
+	response := StreamToString(resp.Body)
 	return response, err
 }
 
-// DoRequest submits an HTTP request.
 func DoRequest(ctx context.Context, req *http.Request) (*http.Response, error) {
 	return DoRequestWithClient(ctx, http.DefaultClient, req)
 }
 
-// DoRequestWithClient submits an HTTP request using the specified client.
 func DoRequestWithClient(
 	ctx context.Context,
 	client *http.Client,
@@ -216,37 +257,105 @@ func DoRequestWithClient(
 	return client.Do(req)
 }
 
+func extractErrorMessage(body any) string {
+
+	if m, ok := body.(map[string]any); ok {
+		if faultstring, ok := m["faultstring"].(string); ok {
+			return faultstring
+		}
+		if errMsg, ok := m["errorMessage"].(string); ok {
+			return errMsg
+		}
+		if details, ok := m["details"]; ok {
+
+			if dMap, ok := details.(map[string]any); ok {
+				if reason, ok := dMap["reason"].(string); ok {
+					return reason
+				}
+			}
+
+			if dStr, ok := details.(string); ok {
+				return dStr
+			}
+		}
+		if errors, ok := m["errors"].([]any); ok && len(errors) > 0 {
+			if first, ok := errors[0].(map[string]any); ok {
+				if title, ok := first["title"].(string); ok {
+					return title
+				}
+			}
+		}
+		if inner, ok := m["error"]; ok {
+			return extractErrorMessage(inner)
+		}
+		if msg, ok := m["message"].(string); ok {
+			return msg
+		}
+
+		b, err := json.Marshal(m)
+		if err == nil {
+			return string(b)
+		}
+	}
+
+	if s, ok := body.(string); ok {
+		return s
+	}
+
+	return fmt.Sprintf("%v", body)
+}
+
 func (r *ErrorResponse) Error() string {
-	var attempted string
-	return fmt.Sprintf("%v %v: %d %v%s",
-		r.Response.Request.Method, r.Response.Request.URL, r.Response.StatusCode, r.Message, attempted)
+	return r.Message
 }
 
 func CheckResponse(r *http.Response) error {
 	if c := r.StatusCode; c >= 200 && c <= 299 {
 		return nil
 	}
+	defer r.Body.Close()
 
-	errorResponse := &ErrorResponse{Response: r}
 	data, err := io.ReadAll(r.Body)
-	if err == nil && len(data) > 0 {
-		err := json.Unmarshal(data, errorResponse)
-		if err != nil {
-			errorResponse.Message = string(data)
+	if err != nil {
+		return &ErrorResponse{
+			Message: fmt.Sprintf("response body read error: %v", err),
+			RawBody: nil,
 		}
 	}
 
-	return errorResponse
-}
+	if len(data) == 0 {
+		return &ErrorResponse{
+			Message: "<empty response body>",
+			RawBody: nil,
+		}
+	}
 
-// PtrTo returns a pointer to the provided input.
+	var parsedBody any
+	if err := json.Unmarshal(data, &parsedBody); err != nil {
+
+		return &ErrorResponse{
+			Message: string(data),
+			RawBody: string(data),
+		}
+	}
+
+	return &ErrorResponse{
+		Message: extractErrorMessage(parsedBody),
+		RawBody: parsedBody,
+	}
+}
 func PtrTo[T any](v T) *T {
 	return &v
 }
 
-// StreamToString converts a reader to a string
 func StreamToString(stream io.Reader) string {
 	buf := new(bytes.Buffer)
 	_, _ = buf.ReadFrom(stream)
 	return buf.String()
+}
+
+func StringToJSON(s string) map[string]interface{} {
+	var result map[string]interface{}
+	_ = json.Unmarshal([]byte(s), &result)
+	return result
 }
