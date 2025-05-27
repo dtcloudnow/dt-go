@@ -28,6 +28,8 @@ type VPNsService interface {
 	CreateIPSECPolicy(context.Context, string, CreateIPSECPolicyParams, interface{}) (string, error)
 	UpdateIPSECPolicy(context.Context, string, string, UpdateIPSECPolicyParams, interface{}) (string, error)
 	DeleteIPSECPolicy(context.Context, string, string, interface{}) (string, error)
+	CreateVPN(context.Context, CreateVPNParams, interface{}) (string, error)
+	UpdateVPN(context.Context, string, UpdateVPNParams, interface{}) (string, error)
 }
 
 type VPNsServiceOp struct {
@@ -224,6 +226,65 @@ type UpdateIPSECPolicyParams struct {
 	EncapsulationMode   string    `json:"encapsulation_mode,omitempty"`
 	TransformProtocol   string    `json:"transform_protocol,omitempty"`
 	Description         string    `json:"description,omitempty"`
+}
+
+type IkePolicy struct {
+	Name                string `json:"name"`
+	Lifetime            int    `json:"lifetime"`
+	AuthAlgorithm       string `json:"auth_algorithm"`
+	EncryptionAlgorithm string `json:"encryption_algorithm"`
+	IkeVersion          string `json:"ike_version"`
+	Pfs                 string `json:"pfs"`
+}
+
+type IpsecPolicy struct {
+	Name                string `json:"name"`
+	Lifetime            int    `json:"lifetime"`
+	AuthAlgorithm       string `json:"auth_algorithm"`
+	EncryptionAlgorithm string `json:"encryption_algorithm"`
+	Pfs                 string `json:"pfs"`
+}
+
+type Endpoint struct {
+	Name    string   `json:"name"`
+	Subnets []string `json:"subnets"`
+}
+
+type DpdPolicy struct {
+	Action   string `json:"action,omitempty"`
+	Interval int    `json:"interval,omitempty"`
+	Timeout  int    `json:"timeout,omitempty"`
+}
+
+type VPN struct {
+	Name        string     `json:"name,omitempty"`
+	Psk         string     `json:"psk,omitempty"`
+	PeerAddress string     `json:"peer_address,omitempty"`
+	PeerID      string     `json:"peer_id,omitempty"`
+	LocalID     string     `json:"local_id,omitempty"`
+	Initiator   string     `json:"initiator,omitempty"`
+	Dpd         *DpdPolicy `json:"dpd,omitempty"`
+}
+
+type CreateVPNParams struct {
+	IkePolicyID      string       `json:"ikePolicyId,omitempty"`
+	IkePolicy        *IkePolicy   `json:"ikePolicy,omitempty"`
+	IpsecPolicyID    string       `json:"ipsecPolicyId,omitempty"`
+	IpsecPolicy      *IpsecPolicy `json:"ipsecPolicy,omitempty"`
+	RouterID         string       `json:"routerId"`
+	LocalEndpointID  string       `json:"localEndPointId,omitempty"`
+	LocalEndpoint    *Endpoint    `json:"localEndPoint,omitempty"`
+	RemoteEndpointID string       `json:"remoteEndPointId,omitempty"`
+	RemoteEndpoint   *Endpoint    `json:"remoteEndPoint,omitempty"`
+	VPN              VPN          `json:"vpn"`
+}
+
+type UpdateVPNParams struct {
+	LocalEndpointID  string    `json:"localEndPointId,omitempty"`
+	LocalEndpoint    *Endpoint `json:"localEndPoint,omitempty"`
+	RemoteEndpointID string    `json:"remoteEndPointId,omitempty"`
+	RemoteEndpoint   *Endpoint `json:"remoteEndPoint,omitempty"`
+	VPN              *VPN      `json:"vpn,omitempty"`
 }
 
 // ListVPNs that retrieves the list of vpn connections
@@ -566,6 +627,42 @@ func (v *VPNsServiceOp) DeleteIPSECPolicy(ctx context.Context, id string, policy
 		return "", err
 	}
 	req, err := v.client.NewRequest(ctx, http.MethodDelete, path, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := v.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// CreateVPN that creates a new vpn connection
+func (v *VPNsServiceOp) CreateVPN(ctx context.Context, params CreateVPNParams, opt interface{}) (string, error) {
+	path := vpnBasePath
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := v.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := v.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// UpdateVPN that updates an existing vpn connection
+func (v *VPNsServiceOp) UpdateVPN(ctx context.Context, id string, params UpdateVPNParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s", vpnBasePath, id)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := v.client.NewRequest(ctx, http.MethodPut, path, params)
 	if err != nil {
 		return "", err
 	}
