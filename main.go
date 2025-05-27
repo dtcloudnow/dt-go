@@ -40,12 +40,14 @@ type Client struct {
 	VirtualMachine VirtualMachinesService
 	LoadBalancer   LoadBalancersService
 	VPN            VPNsService
+	Kubernetes     KubernetesService
 
 	headers map[string]string
 }
 
 type ErrorResponse struct {
-	Body any
+	Message string
+	RawBody any
 }
 
 func addOptions(s string, opt interface{}) (string, error) {
@@ -99,6 +101,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.VirtualMachine = &VirtualMachinesServiceOp{client: c}
 	c.LoadBalancer = &LoadBalancersServiceOp{client: c}
 	c.VPN = &VPNsServiceOp{client: c}
+	c.Kubernetes = &KubernetesServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
@@ -254,19 +257,56 @@ func DoRequestWithClient(
 	return client.Do(req)
 }
 
-func (r *ErrorResponse) Error() string {
-	var bodyStr string
-	if r.Body != nil {
-		if b, err := json.MarshalIndent(r.Body, "", "  "); err == nil {
-			bodyStr = string(b)
-		} else {
-			bodyStr = fmt.Sprintf("%v", r.Body)
+func extractErrorMessage(body any) string {
+
+	if m, ok := body.(map[string]any); ok {
+		if faultstring, ok := m["faultstring"].(string); ok {
+			return faultstring
 		}
-	} else {
-		bodyStr = "<empty body>"
+		if errMsg, ok := m["errorMessage"].(string); ok {
+			return errMsg
+		}
+		if details, ok := m["details"]; ok {
+
+			if dMap, ok := details.(map[string]any); ok {
+				if reason, ok := dMap["reason"].(string); ok {
+					return reason
+				}
+			}
+
+			if dStr, ok := details.(string); ok {
+				return dStr
+			}
+		}
+		if errors, ok := m["errors"].([]any); ok && len(errors) > 0 {
+			if first, ok := errors[0].(map[string]any); ok {
+				if title, ok := first["title"].(string); ok {
+					return title
+				}
+			}
+		}
+		if inner, ok := m["error"]; ok {
+			return extractErrorMessage(inner)
+		}
+		if msg, ok := m["message"].(string); ok {
+			return msg
+		}
+
+		b, err := json.Marshal(m)
+		if err == nil {
+			return string(b)
+		}
 	}
 
-	return fmt.Sprintf("Error: %s", bodyStr)
+	if s, ok := body.(string); ok {
+		return s
+	}
+
+	return fmt.Sprintf("%v", body)
+}
+
+func (r *ErrorResponse) Error() string {
+	return r.Message
 }
 
 func CheckResponse(r *http.Response) error {
@@ -275,27 +315,34 @@ func CheckResponse(r *http.Response) error {
 	}
 	defer r.Body.Close()
 
-	errorResponse := &ErrorResponse{}
-
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
-		errorResponse.Body = fmt.Sprintf("response body read error: %v", err)
-		return errorResponse
+		return &ErrorResponse{
+			Message: fmt.Sprintf("response body read error: %v", err),
+			RawBody: nil,
+		}
 	}
 
 	if len(data) == 0 {
-		errorResponse.Body = "<empty body>"
-		return errorResponse
+		return &ErrorResponse{
+			Message: "<empty response body>",
+			RawBody: nil,
+		}
 	}
 
 	var parsedBody any
 	if err := json.Unmarshal(data, &parsedBody); err != nil {
-		errorResponse.Body = string(data)
-	} else {
-		errorResponse.Body = parsedBody
+
+		return &ErrorResponse{
+			Message: string(data),
+			RawBody: string(data),
+		}
 	}
 
-	return errorResponse
+	return &ErrorResponse{
+		Message: extractErrorMessage(parsedBody),
+		RawBody: parsedBody,
+	}
 }
 func PtrTo[T any](v T) *T {
 	return &v
