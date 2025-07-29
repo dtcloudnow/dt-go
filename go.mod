@@ -1,4 +1,4 @@
-module git.dt.net.tr/cmp-management/dt-go
+module github.com/dtcloudnow/dt-go
 
 go 1.23.2
 
