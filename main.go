@@ -21,6 +21,8 @@ type Client struct {
 	HTTPClient *http.Client
 	BaseURL    *url.URL
 	Token      string
+	AccessKey  string
+	SecretKey  string
 	ServerId   string
 
 	SSHKeys        SSHKeysService
@@ -142,6 +144,19 @@ func SetToken(token string) ClientOpt {
 	}
 }
 
+func SetApiKey(accessKey string, secretKey string) ClientOpt {
+	return func(c *Client) error {
+		err := SetRequestHeaders(map[string]string{
+			"x-auth-access-key": accessKey,
+			"x-auth-secret-key": secretKey,
+		})(c)
+		if err != nil {
+			return err
+		}
+		return nil
+	}
+}
+
 func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body interface{}) (*http.Request, error) {
 	fullURL := c.BaseURL.String() + urlStr
 	if c.ServerId != "" {
@@ -185,6 +200,13 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 
 	if c.Token != "" {
 		err := SetToken(c.Token)(c)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if c.AccessKey != "" && c.SecretKey != "" {
+		err := SetApiKey(c.AccessKey, c.SecretKey)(c)
 		if err != nil {
 			return nil, err
 		}
