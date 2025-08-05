@@ -159,8 +159,8 @@ func SetToken(token string) ClientOpt {
 func SetApiKey(accessKey string, secretKey string) ClientOpt {
 	return func(c *Client) error {
 		err := SetRequestHeaders(map[string]string{
-			"x-auth-access-key": accessKey,
-			"x-auth-secret-key": secretKey,
+			"x-api-access-key": accessKey,
+			"x-api-secret-key": secretKey,
 		})(c)
 		if err != nil {
 			return err
@@ -210,12 +210,12 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 
 	req.Header.Set("Accept", contentType)
 
-	if c.Token != "" {
-		err := SetToken(c.Token)(c)
-		if err != nil {
-			return nil, err
-		}
-	}
+	//if c.Token != "" {
+	//	err := SetToken(c.Token)(c)
+	//	if err != nil {
+	//		return nil, err
+	//	}
+	//}
 
 	if c.AccessKey != "" && c.SecretKey != "" {
 		err := SetApiKey(c.AccessKey, c.SecretKey)(c)
