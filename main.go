@@ -210,12 +210,12 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 
 	req.Header.Set("Accept", contentType)
 
-	//if c.Token != "" {
-	//	err := SetToken(c.Token)(c)
-	//	if err != nil {
-	//		return nil, err
-	//	}
-	//}
+	if c.Token != "" {
+		err := SetToken(c.Token)(c)
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	if c.AccessKey != "" && c.SecretKey != "" {
 		err := SetApiKey(c.AccessKey, c.SecretKey)(c)
