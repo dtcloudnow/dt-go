@@ -43,6 +43,7 @@ type Client struct {
 	LoadBalancer   LoadBalancersService
 	VPN            VPNsService
 	Kubernetes     KubernetesService
+	Project        ProjectService
 
 	headers map[string]string
 }
@@ -104,6 +105,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.LoadBalancer = &LoadBalancersServiceOp{client: c}
 	c.VPN = &VPNsServiceOp{client: c}
 	c.Kubernetes = &KubernetesServiceOp{client: c}
+	c.Project = &ProjectServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c
