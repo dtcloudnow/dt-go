@@ -5,11 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/google/go-querystring/query"
 	"io"
 	"net/http"
 	"net/url"
 	"reflect"
+
+	"github.com/google/go-querystring/query"
 )
 
 const (
@@ -20,13 +21,11 @@ const (
 type Client struct {
 	HTTPClient *http.Client
 	BaseURL    *url.URL
-	Token      string
 	AccessKey  string
 	SecretKey  string
 	ServerId   string
 
 	SSHKeys        SSHKeysService
-	Auth           AuthService
 	Region         RegionService
 	FloatingIps    FloatingIpsService
 	Backup         BackupService
@@ -98,7 +97,6 @@ func NewClient(httpClient *http.Client) *Client {
 	c := &Client{HTTPClient: httpClient, BaseURL: baseURL}
 
 	c.SSHKeys = &SSHKeysServiceOp{client: c}
-	c.Auth = &AuthServiceOp{client: c}
 	c.Region = &RegionServiceOp{client: c}
 	c.FloatingIps = &FloatingIpsServiceOp{client: c}
 	c.Backup = &BackupServiceOp{client: c}
@@ -139,18 +137,6 @@ func SetRequestHeaders(headers map[string]string) ClientOpt {
 	return func(c *Client) error {
 		for k, v := range headers {
 			c.headers[k] = v
-		}
-		return nil
-	}
-}
-
-func SetToken(token string) ClientOpt {
-	return func(c *Client) error {
-		err := SetRequestHeaders(map[string]string{
-			"x-auth": token,
-		})(c)
-		if err != nil {
-			return err
 		}
 		return nil
 	}
@@ -209,13 +195,6 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body int
 	}
 
 	req.Header.Set("Accept", contentType)
-
-	if c.Token != "" {
-		err := SetToken(c.Token)(c)
-		if err != nil {
-			return nil, err
-		}
-	}
 
 	if c.AccessKey != "" && c.SecretKey != "" {
 		err := SetApiKey(c.AccessKey, c.SecretKey)(c)
