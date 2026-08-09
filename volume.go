@@ -78,6 +78,7 @@ type CreateVolumeParams struct {
 	Name          string `json:"name"`
 	StoragePolicy string `json:"storagePolicy"`
 	Size          int    `json:"size"`
+	ImageRef      string `json:"imageRef,omitempty"`
 }
 
 type CreateVolume struct {

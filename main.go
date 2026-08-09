@@ -14,6 +14,10 @@ import (
 )
 
 const (
+	// defaultBaseURL is the fallback API endpoint used when no base URL is configured.
+	// NOTE (release): this currently points at the DEV environment. Set it to the
+	// production endpoint before tagging a release, or always override it via the CLI
+	// `api.base_url` config / dtgo.SetBaseURL.
 	defaultBaseURL = "https://dev.cms.dt.net.tr/api/v1"
 	contentType    = "application/json"
 )

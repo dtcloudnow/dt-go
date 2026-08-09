@@ -35,6 +35,17 @@ type LoadBalancersService interface {
 	CreateLoadBalancerBalancingPool(context.Context, string, CreateLoadBalancerBalancingPoolParams, interface{}) (string, error)
 	CreateLoadBalancerMember(context.Context, string, string, CreateLoadBalancerMemberParams, interface{}) (string, error)
 	UpdateLoadBalancerMember(context.Context, string, string, string, UpdateLoadBalancerMemberParams, interface{}) (string, error)
+	GetLoadBalancerListenerDetails(context.Context, string, string, interface{}) (string, error)
+	GetLoadBalancerPoolDetails(context.Context, string, string, interface{}) (string, error)
+	GetLoadBalancerHealthMonitorDetails(context.Context, string, string, interface{}) (string, error)
+	BatchUpdateLoadBalancerMembers(context.Context, string, string, BatchUpdateLoadBalancerMembersParams, interface{}) (string, error)
+	ListLoadBalancerVmsByNetwork(context.Context, string, interface{}) (string, error)
+}
+
+// BatchUpdateLoadBalancerMembersParams is the body for batch member updates
+// (PUT .../:poolId/members), used to add/replace multiple members at once.
+type BatchUpdateLoadBalancerMembersParams struct {
+	Members []CreateLoadBalancerMemberParams `json:"members"`
 }
 
 type LoadBalancersServiceOp struct {
@@ -806,6 +817,63 @@ func (lb *LoadBalancersServiceOp) CreateLoadBalancerMember(ctx context.Context, 
 // UpdateLoadBalancerMember updates a load balancer member
 func (lb *LoadBalancersServiceOp) UpdateLoadBalancerMember(ctx context.Context, id string, poolId string, memberId string, params UpdateLoadBalancerMemberParams, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/%s/members/%s", loadBalancersBasePath, id, poolId, memberId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := lb.client.NewRequest(ctx, http.MethodPut, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := lb.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// getLBRaw is a helper for read-only load-balancer GET endpoints whose response
+// shapes mirror the raw OpenStack objects.
+func (lb *LoadBalancersServiceOp) getLBRaw(ctx context.Context, path string, opt interface{}) (string, error) {
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := lb.client.NewRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := lb.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
+// GetLoadBalancerListenerDetails returns the details of a listener.
+func (lb *LoadBalancersServiceOp) GetLoadBalancerListenerDetails(ctx context.Context, id string, listenerId string, opt interface{}) (string, error) {
+	return lb.getLBRaw(ctx, fmt.Sprintf("%s/%s/listeners/%s/details", loadBalancersBasePath, id, listenerId), opt)
+}
+
+// GetLoadBalancerPoolDetails returns the details of a pool.
+func (lb *LoadBalancersServiceOp) GetLoadBalancerPoolDetails(ctx context.Context, id string, poolId string, opt interface{}) (string, error) {
+	return lb.getLBRaw(ctx, fmt.Sprintf("%s/%s/pools/%s/details", loadBalancersBasePath, id, poolId), opt)
+}
+
+// GetLoadBalancerHealthMonitorDetails returns the details of a health monitor.
+func (lb *LoadBalancersServiceOp) GetLoadBalancerHealthMonitorDetails(ctx context.Context, id string, hmId string, opt interface{}) (string, error) {
+	return lb.getLBRaw(ctx, fmt.Sprintf("%s/%s/hm/%s/details", loadBalancersBasePath, id, hmId), opt)
+}
+
+// ListLoadBalancerVmsByNetwork lists candidate member targets (VMs) on a network.
+// opt may carry a poolId query to exclude already-attached members.
+func (lb *LoadBalancersServiceOp) ListLoadBalancerVmsByNetwork(ctx context.Context, networkId string, opt interface{}) (string, error) {
+	return lb.getLBRaw(ctx, fmt.Sprintf("%s/vms/%s", loadBalancersBasePath, networkId), opt)
+}
+
+// BatchUpdateLoadBalancerMembers adds/replaces multiple members in a pool at once.
+func (lb *LoadBalancersServiceOp) BatchUpdateLoadBalancerMembers(ctx context.Context, id string, poolId string, params BatchUpdateLoadBalancerMembersParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/%s/members", loadBalancersBasePath, id, poolId)
 	path, err := addOptions(path, opt)
 	if err != nil {
 		return "", err
