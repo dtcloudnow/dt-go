@@ -1,9 +1,14 @@
 package dtgo
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
+	"mime/multipart"
 	"net/http"
+	"os"
+	"path/filepath"
 )
 
 const imagesBasePath = "/openstack/images"
@@ -14,6 +19,20 @@ type ImagesService interface {
 	GetImageVersions(context.Context, interface{}) (GetImageVersions, string, error)
 	DeleteImage(context.Context, string, interface{}) (string, error)
 	PerformImageAction(context.Context, string, PerformImageActionParams, interface{}) (string, error)
+	CreateImage(context.Context, CreateImageParams, interface{}) (string, error)
+	UploadImage(context.Context, string, string, interface{}) (string, error)
+	DownloadImage(context.Context, string, interface{}) (string, error)
+}
+
+type CreateImageParams struct {
+	Name        string   `json:"name"`
+	Type        string   `json:"type"`
+	OsDistro    string   `json:"os_distro"`
+	MinDisk     int      `json:"min_disk"`
+	MinRAM      int      `json:"min_ram,omitempty"`
+	Visibility  string   `json:"visibility,omitempty"`
+	IsProtected *bool    `json:"isProtected,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
 }
 
 type ImagesServiceOp struct {
@@ -149,6 +168,91 @@ func (i *ImagesServiceOp) PerformImageAction(ctx context.Context, imageId string
 	resp, err := i.client.Do(ctx, req, nil)
 	if err != nil {
 		return "", err
+	}
+	return resp, nil
+}
+
+// CreateImage creates a new (empty) image record that can subsequently be uploaded to.
+func (i *ImagesServiceOp) CreateImage(ctx context.Context, params CreateImageParams, opt interface{}) (string, error) {
+	path := imagesBasePath
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := i.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := i.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
+// UploadImage uploads a local file as the binary payload of a previously created image.
+// Note: server-side progress events (delivered over websockets in the web console) are
+// not surfaced here; the call returns once the upload request has been accepted.
+func (i *ImagesServiceOp) UploadImage(ctx context.Context, imageId string, filePath string, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/upload", imagesBasePath)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+
+	file, err := os.Open(filePath)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	if err := writer.WriteField("imageId", imageId); err != nil {
+		return "", err
+	}
+	part, err := writer.CreateFormFile("file", filepath.Base(filePath))
+	if err != nil {
+		return "", err
+	}
+	if _, err := io.Copy(part, file); err != nil {
+		return "", err
+	}
+	if err := writer.Close(); err != nil {
+		return "", err
+	}
+
+	// Reuse NewRequest to inherit auth headers and serverId handling, then swap in
+	// the multipart body and content type.
+	req, err := i.client.NewRequest(ctx, http.MethodPost, path, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Body = io.NopCloser(body)
+	req.ContentLength = int64(body.Len())
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	resp, err := i.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
+// DownloadImage triggers a download of an image's binary payload by id.
+func (i *ImagesServiceOp) DownloadImage(ctx context.Context, imageId string, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/download", imagesBasePath)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := i.client.NewRequest(ctx, http.MethodPost, path, map[string]string{"imageId": imageId})
+	if err != nil {
+		return "", err
+	}
+	resp, err := i.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
 	}
 	return resp, nil
 }

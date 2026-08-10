@@ -27,6 +27,7 @@ type VirtualMachinesService interface {
 	AttachNetworkInterfaceToVm(context.Context, string, AttachNetworkInterfaceToVmParams, interface{}) (string, error)
 	UpdateNetworkInterface(context.Context, string, string, UpdateNetworkInterfaceParams, interface{}) (string, error)
 	CreateVirtualMachine(context.Context, CreateVirtualMachineParams, interface{}) (string, error)
+	EnableHotPlug(context.Context, string, bool, interface{}) (string, error)
 }
 
 type VirtualMachinesServiceOp struct {
@@ -134,11 +135,19 @@ type UpdateNetworkInterfaceParams struct {
 
 type VmNetwork struct {
 	UUID                string    `json:"uuid"`
+	MacAddress          string    `json:"mac_address,omitempty"`
 	FixedIPs            []FixedIP `json:"fixed_ips"`
 	PortSecurityEnabled bool      `json:"port_security_enabled"`
 	SecurityGroups      []string  `json:"security_groups"`
 }
 type VZExtra struct {
+	Name                string `json:"name"`
+	ImageHwFirmwareType string `json:"image_hw_firmware_type,omitempty"`
+}
+
+// VmSecurityGroup is a security-group reference accepted at VM-create time
+// (matches the API createVMSchema `securityGroups: [{ name }]`).
+type VmSecurityGroup struct {
 	Name string `json:"name"`
 }
 type BlockDevice struct {
@@ -160,12 +169,18 @@ type Script struct {
 	DisableRoot bool   `json:"disable_root,omitempty"`
 }
 type CreateVirtualMachineParams struct {
-	Name               string        `json:"name"`
-	KeyName            string        `json:"key_name,omitempty"`
-	FlavorRef          string        `json:"flavorRef"`
-	Networks           []VmNetwork   `json:"networks"`
-	BlockDeviceMapping []BlockDevice `json:"block_device_mapping_v2"`
-	Script             *Script       `json:"script,omitempty"`
+	Name               string            `json:"name"`
+	UserData           string            `json:"user_data,omitempty"`
+	KeyName            string            `json:"key_name,omitempty"`
+	FlavorRef          string            `json:"flavorRef"`
+	Type               string            `json:"type,omitempty"`
+	Networks           []VmNetwork       `json:"networks"`
+	BlockDeviceMapping []BlockDevice     `json:"block_device_mapping_v2"`
+	Script             *Script           `json:"script,omitempty"`
+	SecurityGroups     []VmSecurityGroup `json:"securityGroups,omitempty"`
+	IsGPUImage         *bool             `json:"isGPUImage,omitempty"`
+	VmCount            int               `json:"vmCount,omitempty"`
+	EnableHotPlug      *bool             `json:"enableHotPlug,omitempty"`
 }
 
 // ListVirtualMachines returns a list of virtual machines.
@@ -453,6 +468,24 @@ func (vm *VirtualMachinesServiceOp) UpdateNetworkInterface(ctx context.Context, 
 		return "", err
 	}
 	req, err := vm.client.NewRequest(ctx, http.MethodPut, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := vm.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// EnableHotPlug enables or disables CPU/RAM hot-plug on a virtual machine.
+func (vm *VirtualMachinesServiceOp) EnableHotPlug(ctx context.Context, vmId string, enabled bool, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/hot-plug", virtualMachinesBasePath, vmId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := vm.client.NewRequest(ctx, http.MethodPut, path, map[string]bool{"enabled": enabled})
 	if err != nil {
 		return "", err
 	}

@@ -24,6 +24,8 @@ type RoutersService interface {
 	CreateRouter(context.Context, CreateRouterParams, interface{}) (*CreateRouter, string, error)
 	AttachExternalGatewayToRouter(context.Context, string, AttachExternalGatewayToRouterParams, interface{}) (*GetRouterDetails, string, error)
 	AttachInterfaceToRouter(context.Context, string, AttachInterfaceToRouterParams, interface{}) (*GetRouterDetails, string, error)
+	ListExternalNetworks(context.Context, interface{}) (string, error)
+	RestartRouter(context.Context, string, interface{}) (string, error)
 }
 
 type RoutersServiceOp struct {
@@ -429,4 +431,40 @@ func (r *RoutersServiceOp) AttachInterfaceToRouter(ctx context.Context, routerId
 		return nil, resp, err
 	}
 	return jsonResp, resp, err
+}
+
+// ListExternalNetworks lists the external networks available as router gateways.
+func (r *RoutersServiceOp) ListExternalNetworks(ctx context.Context, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/externals", routersBasePath)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := r.client.NewRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := r.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
+// RestartRouter restarts a router.
+func (r *RoutersServiceOp) RestartRouter(ctx context.Context, routerId string, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/restart", routersBasePath, routerId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := r.client.NewRequest(ctx, http.MethodPut, path, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := r.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
+	}
+	return resp, nil
 }

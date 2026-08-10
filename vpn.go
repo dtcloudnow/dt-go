@@ -15,21 +15,40 @@ type VPNsService interface {
 	GetVPNPolicies(context.Context, string, interface{}) (GetVPNPolicies, string, error)
 	DeleteVPN(context.Context, string, interface{}) (string, error)
 	ListVPNServices(context.Context, interface{}) (ListVPNServices, string, error)
+	GetVPNServiceDetails(context.Context, string, string, interface{}) (string, error)
+	CreateVPNService(context.Context, string, CreateVPNServiceParams, interface{}) (string, error)
+	UpdateVPNService(context.Context, string, string, UpdateVPNServiceParams, interface{}) (string, error)
+	DeleteVPNService(context.Context, string, string, interface{}) (string, error)
 	RestartVPN(context.Context, string, interface{}) (string, error)
 	ListIKEPolicies(context.Context, interface{}) (ListIKEPolicies, string, error)
+	GetIKEPolicyDetails(context.Context, string, string, interface{}) (string, error)
 	CreateIKEPolicy(context.Context, string, CreateIKEPolicyParams, interface{}) (string, error)
 	UpdateIKEPolicy(context.Context, string, string, UpdateIKEPolicyParams, interface{}) (string, error)
 	DeleteIKEPolicy(context.Context, string, string, interface{}) (string, error)
 	ListEndpointPolicies(context.Context, interface{}) (ListEndpointPolicies, string, error)
+	GetEndpointDetails(context.Context, string, string, interface{}) (string, error)
 	CreateEndpoint(context.Context, string, CreateEndpointParams, interface{}) (string, error)
 	UpdateEndpoint(context.Context, string, string, UpdateEndpointParams, interface{}) (string, error)
 	DeleteEndpoint(context.Context, string, string, interface{}) (string, error)
 	ListIPSECPolicies(context.Context, interface{}) (ListIPSECPolicies, string, error)
+	GetIPSECPolicyDetails(context.Context, string, string, interface{}) (string, error)
 	CreateIPSECPolicy(context.Context, string, CreateIPSECPolicyParams, interface{}) (string, error)
 	UpdateIPSECPolicy(context.Context, string, string, UpdateIPSECPolicyParams, interface{}) (string, error)
 	DeleteIPSECPolicy(context.Context, string, string, interface{}) (string, error)
 	CreateVPN(context.Context, CreateVPNParams, interface{}) (string, error)
 	UpdateVPN(context.Context, string, UpdateVPNParams, interface{}) (string, error)
+}
+
+type CreateVPNServiceParams struct {
+	Name         string `json:"name"`
+	RouterID     string `json:"router_id"`
+	AdminStateUp *bool  `json:"admin_state_up,omitempty"`
+}
+
+type UpdateVPNServiceParams struct {
+	Name         string `json:"name,omitempty"`
+	AdminStateUp *bool  `json:"admin_state_up,omitempty"`
+	Description  string `json:"description,omitempty"`
 }
 
 type VPNsServiceOp struct {
@@ -663,6 +682,98 @@ func (v *VPNsServiceOp) UpdateVPN(ctx context.Context, id string, params UpdateV
 		return "", err
 	}
 	req, err := v.client.NewRequest(ctx, http.MethodPut, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := v.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// getVPNSubResourceDetails is a small helper for the read-only `.../details` GET
+// endpoints whose response shapes mirror the raw OpenStack objects.
+func (v *VPNsServiceOp) getVPNSubResourceDetails(ctx context.Context, path string, opt interface{}) (string, error) {
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := v.client.NewRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := v.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
+// GetIKEPolicyDetails returns the details of an IKE policy.
+func (v *VPNsServiceOp) GetIKEPolicyDetails(ctx context.Context, id string, policyId string, opt interface{}) (string, error) {
+	return v.getVPNSubResourceDetails(ctx, fmt.Sprintf("%s/%s/ike/%s/details", vpnBasePath, id, policyId), opt)
+}
+
+// GetIPSECPolicyDetails returns the details of an IPSEC policy.
+func (v *VPNsServiceOp) GetIPSECPolicyDetails(ctx context.Context, id string, policyId string, opt interface{}) (string, error) {
+	return v.getVPNSubResourceDetails(ctx, fmt.Sprintf("%s/%s/ipsec/%s/details", vpnBasePath, id, policyId), opt)
+}
+
+// GetEndpointDetails returns the details of a VPN endpoint group.
+func (v *VPNsServiceOp) GetEndpointDetails(ctx context.Context, id string, endpointId string, opt interface{}) (string, error) {
+	return v.getVPNSubResourceDetails(ctx, fmt.Sprintf("%s/%s/endpoint/%s/details", vpnBasePath, id, endpointId), opt)
+}
+
+// GetVPNServiceDetails returns the details of a VPN service.
+func (v *VPNsServiceOp) GetVPNServiceDetails(ctx context.Context, id string, serviceId string, opt interface{}) (string, error) {
+	return v.getVPNSubResourceDetails(ctx, fmt.Sprintf("%s/%s/service/%s/details", vpnBasePath, id, serviceId), opt)
+}
+
+// CreateVPNService creates a VPN service on a router.
+func (v *VPNsServiceOp) CreateVPNService(ctx context.Context, id string, params CreateVPNServiceParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/service", vpnBasePath, id)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := v.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := v.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// UpdateVPNService updates a VPN service.
+func (v *VPNsServiceOp) UpdateVPNService(ctx context.Context, id string, serviceId string, params UpdateVPNServiceParams, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/service/%s", vpnBasePath, id, serviceId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := v.client.NewRequest(ctx, http.MethodPut, path, params)
+	if err != nil {
+		return "", err
+	}
+	resp, err := v.client.Do(ctx, req, nil)
+	if err != nil {
+		return "", err
+	}
+	return resp, nil
+}
+
+// DeleteVPNService deletes a VPN service.
+func (v *VPNsServiceOp) DeleteVPNService(ctx context.Context, id string, serviceId string, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/service/%s", vpnBasePath, id, serviceId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := v.client.NewRequest(ctx, http.MethodDelete, path, nil)
 	if err != nil {
 		return "", err
 	}

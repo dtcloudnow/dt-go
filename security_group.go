@@ -16,8 +16,10 @@ type SecurityGroupsService interface {
 	UpdateSecurityGroup(context.Context, string, UpdateSecurityGroupParams, interface{}) (CreateSecurityGroup, string, error)
 	DeleteSecurityGroup(context.Context, string, interface{}) (string, error)
 	GetSecurityGroupRules(context.Context, string, interface{}) (GetSecurityGroupRules, string, error)
+	GetSecurityGroupRuleDetails(context.Context, string, string, interface{}) (string, error)
 	DeleteSecurityGroupRule(context.Context, string, string, interface{}) (string, error)
 	CreateSecurityGroupRule(context.Context, string, CreateSecurityGroupRuleParams, interface{}) (string, error)
+	GetMyIP(context.Context, interface{}) (string, error)
 }
 
 type SecurityGroupsServiceOp struct {
@@ -254,6 +256,42 @@ func (sg *SecurityGroupsServiceOp) CreateSecurityGroupRule(ctx context.Context, 
 	resp, err := sg.client.Do(ctx, req, nil)
 	if err != nil {
 		return "", err
+	}
+	return resp, nil
+}
+
+// GetSecurityGroupRuleDetails returns the details of a single security-group rule.
+func (sg *SecurityGroupsServiceOp) GetSecurityGroupRuleDetails(ctx context.Context, securityGroupId string, ruleId string, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/%s/rules/%s/details", securityGroupsBasePath, securityGroupId, ruleId)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := sg.client.NewRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := sg.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
+	}
+	return resp, nil
+}
+
+// GetMyIP returns the caller's public IP as seen by the API (helper for rule creation).
+func (sg *SecurityGroupsServiceOp) GetMyIP(ctx context.Context, opt interface{}) (string, error) {
+	path := fmt.Sprintf("%s/ip", securityGroupsBasePath)
+	path, err := addOptions(path, opt)
+	if err != nil {
+		return "", err
+	}
+	req, err := sg.client.NewRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := sg.client.Do(ctx, req, nil)
+	if err != nil {
+		return resp, err
 	}
 	return resp, nil
 }
