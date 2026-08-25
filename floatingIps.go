@@ -3,7 +3,6 @@ package dtgo
 import (
 	"context"
 	"net/http"
-	"time"
 )
 
 const floatingIpsBasePath = "/openstack/floatingips"
@@ -42,41 +41,41 @@ type CreateFloatingIpParams struct {
 }
 
 type CreateFloatingIp struct {
-	ID                string    `json:"id"`
-	TenantID          string    `json:"tenant_id"`
-	FloatingIPAddress string    `json:"floating_ip_address"`
-	FloatingNetworkID string    `json:"floating_network_id"`
-	RouterID          *string   `json:"router_id"`
-	PortID            *string   `json:"port_id"`
-	FixedIPAddress    *string   `json:"fixed_ip_address"`
-	Status            string    `json:"status"`
-	ProjectID         string    `json:"project_id"`
-	Description       string    `json:"description"`
-	QosPolicyID       *string   `json:"qos_policy_id"`
-	PortDetails       *string   `json:"port_details"`
-	Tags              []string  `json:"tags"`
-	CreatedAt         time.Time `json:"created_at"`
-	UpdatedAt         time.Time `json:"updated_at"`
-	RevisionNumber    int       `json:"revision_number"`
+	ID                string   `json:"id"`
+	TenantID          string   `json:"tenant_id"`
+	FloatingIPAddress string   `json:"floating_ip_address"`
+	FloatingNetworkID string   `json:"floating_network_id"`
+	RouterID          *string  `json:"router_id"`
+	PortID            *string  `json:"port_id"`
+	FixedIPAddress    *string  `json:"fixed_ip_address"`
+	Status            string   `json:"status"`
+	ProjectID         string   `json:"project_id"`
+	Description       string   `json:"description"`
+	QosPolicyID       *string  `json:"qos_policy_id"`
+	PortDetails       *string  `json:"port_details"`
+	Tags              []string `json:"tags"`
+	CreatedAt         Time     `json:"created_at"`
+	UpdatedAt         Time     `json:"updated_at"`
+	RevisionNumber    int      `json:"revision_number"`
 }
 
 type GetFloatingIpDetails struct {
-	ID                string    `json:"id"`
-	TenantID          string    `json:"tenant_id"`
-	ProjectID         string    `json:"project_id"`
-	FloatingIPAddress string    `json:"floating_ip_address"`
-	FloatingNetworkID string    `json:"floating_network_id"`
-	RouterID          *string   `json:"router_id,omitempty"`
-	PortID            *string   `json:"port_id,omitempty"`
-	FixedIPAddress    *string   `json:"fixed_ip_address,omitempty"`
-	Status            string    `json:"status"`
-	Description       string    `json:"description"`
-	QosPolicyID       *string   `json:"qos_policy_id,omitempty"`
-	PortDetails       *string   `json:"port_details,omitempty"`
-	Tags              []string  `json:"tags"`
-	CreatedAt         time.Time `json:"created_at"`
-	UpdatedAt         time.Time `json:"updated_at"`
-	RevisionNumber    int       `json:"revision_number"`
+	ID                string   `json:"id"`
+	TenantID          string   `json:"tenant_id"`
+	ProjectID         string   `json:"project_id"`
+	FloatingIPAddress string   `json:"floating_ip_address"`
+	FloatingNetworkID string   `json:"floating_network_id"`
+	RouterID          *string  `json:"router_id,omitempty"`
+	PortID            *string  `json:"port_id,omitempty"`
+	FixedIPAddress    *string  `json:"fixed_ip_address,omitempty"`
+	Status            string   `json:"status"`
+	Description       string   `json:"description"`
+	QosPolicyID       *string  `json:"qos_policy_id,omitempty"`
+	PortDetails       *string  `json:"port_details,omitempty"`
+	Tags              []string `json:"tags"`
+	CreatedAt         Time     `json:"created_at"`
+	UpdatedAt         Time     `json:"updated_at"`
+	RevisionNumber    int      `json:"revision_number"`
 }
 
 type UpdateFloatingIpParams struct {
@@ -105,10 +104,10 @@ type UpdateFloatingIp struct {
 		DeviceID     string `json:"device_id"`
 		DeviceOwner  string `json:"device_owner"`
 	} `json:"port_details,omitempty"`
-	Tags           []string  `json:"tags"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
-	RevisionNumber int       `json:"revision_number"`
+	Tags           []string `json:"tags"`
+	CreatedAt      Time     `json:"created_at"`
+	UpdatedAt      Time     `json:"updated_at"`
+	RevisionNumber int      `json:"revision_number"`
 }
 
 func (f *FloatingIpsServiceOp) List(ctx context.Context, opt interface{}) (ListFloatingIps, string, error) {

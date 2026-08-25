@@ -2,9 +2,9 @@ package dtgo
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
-	"time"
 )
 
 const virtualMachinesBasePath = "/openstack/vms"
@@ -49,15 +49,15 @@ type ListVirtualMachines []struct {
 }
 
 type GetVirtualMachineDetails struct {
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	Status       string    `json:"status"`
-	CreationTime time.Time `json:"creationTime"`
-	LastModified time.Time `json:"lastModified"`
-	Image        string    `json:"image"`
-	ImageOsType  string    `json:"imageOsType"`
-	SSHKey       string    `json:"sshKey"`
-	TaskState    string    `json:"taskState"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Status       string `json:"status"`
+	CreationTime Time   `json:"creationTime"`
+	LastModified Time   `json:"lastModified"`
+	Image        string `json:"image"`
+	ImageOsType  string `json:"imageOsType"`
+	SSHKey       string `json:"sshKey"`
+	TaskState    string `json:"taskState"`
 	Flavor       struct {
 		Name  string `json:"name"`
 		VCpus int    `json:"vcpus"`

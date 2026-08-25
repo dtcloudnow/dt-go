@@ -3,7 +3,6 @@ package dtgo
 import (
 	"context"
 	"net/http"
-	"time"
 )
 
 const sshKeysBasePath = "/openstack/sshkeys"
@@ -34,25 +33,25 @@ type CreateSshKeyParams struct {
 
 type CreateSshKey struct {
 	Keypair struct {
-		Name        string    `json:"name"`
-		PublicKey   string    `json:"public_key"`
-		Fingerprint string    `json:"fingerprint"`
-		CreatedAt   time.Time `json:"created_at"`
-		UserID      string    `json:"user_id"`
+		Name        string `json:"name"`
+		PublicKey   string `json:"public_key"`
+		Fingerprint string `json:"fingerprint"`
+		CreatedAt   Time   `json:"created_at"`
+		UserID      string `json:"user_id"`
 	} `json:"keypair"`
 }
 
 type GetSshKeyDetails struct {
 	Keypair struct {
-		Name        string    `json:"name"`
-		PublicKey   string    `json:"public_key"`
-		Fingerprint string    `json:"fingerprint"`
-		CreatedAt   time.Time `json:"created_at"`
-		UserID      string    `json:"user_id"`
-		Deleted     bool      `json:"deleted"`
-		DeletedAt   time.Time `json:"deleted_at"`
-		Id          int       `json:"id"`
-		UpdatedAt   time.Time `json:"updated_at"`
+		Name        string `json:"name"`
+		PublicKey   string `json:"public_key"`
+		Fingerprint string `json:"fingerprint"`
+		CreatedAt   Time   `json:"created_at"`
+		UserID      string `json:"user_id"`
+		Deleted     bool   `json:"deleted"`
+		DeletedAt   Time   `json:"deleted_at"`
+		Id          int    `json:"id"`
+		UpdatedAt   Time   `json:"updated_at"`
 	} `json:"keypair"`
 }
 
