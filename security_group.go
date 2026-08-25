@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"time"
 )
 
 const securityGroupsBasePath = "/openstack/securitygroups"
@@ -66,38 +65,38 @@ type CreateSecurityGroup struct {
 		Stateful           bool   `json:"stateful"`
 		Description        string `json:"description"`
 		SecurityGroupRules []struct {
-			ID              string    `json:"id"`
-			SecurityGroupID string    `json:"security_group_id"`
-			Ethertype       string    `json:"ethertype"`
-			Direction       string    `json:"direction"`
-			StandardAttrID  int       `json:"standard_attr_id"`
-			CreatedAt       time.Time `json:"created_at"`
-			UpdatedAt       time.Time `json:"updated_at"`
-			RevisionNumber  int       `json:"revision_number"`
+			ID              string `json:"id"`
+			SecurityGroupID string `json:"security_group_id"`
+			Ethertype       string `json:"ethertype"`
+			Direction       string `json:"direction"`
+			StandardAttrID  int    `json:"standard_attr_id"`
+			CreatedAt       Time   `json:"created_at"`
+			UpdatedAt       Time   `json:"updated_at"`
+			RevisionNumber  int    `json:"revision_number"`
 		} `json:"security_group_rules"`
-		CreatedAt      time.Time `json:"created_at"`
-		UpdatedAt      time.Time `json:"updated_at"`
-		RevisionNumber int       `json:"revision_number"`
+		CreatedAt      Time `json:"created_at"`
+		UpdatedAt      Time `json:"updated_at"`
+		RevisionNumber int  `json:"revision_number"`
 	} `json:"security_group"`
 }
 
 type GetSecurityGroupRules struct {
 	SecurityGroupRules []struct {
-		ID                   string    `json:"id"`
-		SecurityGroupID      string    `json:"security_group_id"`
-		Ethertype            string    `json:"ethertype"`
-		Direction            string    `json:"direction"`
-		Protocol             string    `json:"protocol"`
-		PortRangeMin         int       `json:"port_range_min"`
-		PortRangeMax         int       `json:"port_range_max"`
-		RemoteIPPrefix       string    `json:"remote_ip_prefix"`
-		RemoteAddressGroupID string    `json:"remote_address_group_id"`
-		NormalizedCidr       string    `json:"normalized_cidr"`
-		RemoteGroupID        string    `json:"remote_group_id"`
-		Description          string    `json:"description"`
-		CreatedAt            time.Time `json:"created_at"`
-		UpdatedAt            time.Time `json:"updated_at"`
-		RevisionNumber       int       `json:"revision_number"`
+		ID                   string `json:"id"`
+		SecurityGroupID      string `json:"security_group_id"`
+		Ethertype            string `json:"ethertype"`
+		Direction            string `json:"direction"`
+		Protocol             string `json:"protocol"`
+		PortRangeMin         int    `json:"port_range_min"`
+		PortRangeMax         int    `json:"port_range_max"`
+		RemoteIPPrefix       string `json:"remote_ip_prefix"`
+		RemoteAddressGroupID string `json:"remote_address_group_id"`
+		NormalizedCidr       string `json:"normalized_cidr"`
+		RemoteGroupID        string `json:"remote_group_id"`
+		Description          string `json:"description"`
+		CreatedAt            Time   `json:"created_at"`
+		UpdatedAt            Time   `json:"updated_at"`
+		RevisionNumber       int    `json:"revision_number"`
 	} `json:"security_group_rules"`
 }
 

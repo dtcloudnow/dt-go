@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"time"
 )
 
 const routersBasePath = "/openstack/routers"
@@ -67,8 +66,8 @@ type GetRouterDetails struct {
 	} `json:"routes"`
 	FlavorID       interface{}   `json:"flavor_id"`
 	Tags           []interface{} `json:"tags"`
-	CreatedAt      time.Time     `json:"created_at"`
-	UpdatedAt      time.Time     `json:"updated_at"`
+	CreatedAt      Time          `json:"created_at"`
+	UpdatedAt      Time          `json:"updated_at"`
 	RevisionNumber int           `json:"revision_number"`
 	ProjectID      string        `json:"project_id"`
 }
@@ -140,8 +139,8 @@ type CreateRouter struct {
 		} `json:"routes"`
 		FlavorID       interface{}   `json:"flavor_id"`
 		Tags           []interface{} `json:"tags"`
-		CreatedAt      time.Time     `json:"created_at"`
-		UpdatedAt      time.Time     `json:"updated_at"`
+		CreatedAt      Time          `json:"created_at"`
+		UpdatedAt      Time          `json:"updated_at"`
 		RevisionNumber int           `json:"revision_number"`
 		ProjectID      string        `json:"project_id"`
 	} `json:"router"`

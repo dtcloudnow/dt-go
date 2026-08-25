@@ -47,6 +47,7 @@ type Client struct {
 	VPN            VPNsService
 	Kubernetes     KubernetesService
 	Project        ProjectService
+	Configuration  ConfigurationService
 
 	headers map[string]string
 }
@@ -118,6 +119,7 @@ func NewClient(httpClient *http.Client) *Client {
 	c.VPN = &VPNsServiceOp{client: c}
 	c.Kubernetes = &KubernetesServiceOp{client: c}
 	c.Project = &ProjectServiceOp{client: c}
+	c.Configuration = &ConfigurationServiceOp{client: c}
 
 	c.headers = make(map[string]string)
 	return c

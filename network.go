@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 )
 
 const networksBasePath = "/openstack/networks"
@@ -81,8 +80,8 @@ type ShowSubnetDetails struct {
 	AllocationPools []AllocationPool `json:"allocation_pools"`
 	DNSNameservers  []string         `json:"dns_nameservers"`
 	Description     string           `json:"description"`
-	CreatedAt       time.Time        `json:"created_at"`
-	UpdatedAt       time.Time        `json:"updated_at"`
+	CreatedAt       Time             `json:"created_at"`
+	UpdatedAt       Time             `json:"updated_at"`
 	RevisionNumber  int              `json:"revision_number"`
 	ProjectID       string           `json:"project_id"`
 }
