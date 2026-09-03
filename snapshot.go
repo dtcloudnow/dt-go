@@ -2,6 +2,7 @@ package dtgo
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 )
@@ -73,9 +74,39 @@ type CreateSnapshot struct {
 	} `json:"snapshot"`
 }
 
+// UpdateSnapshotParams carries the two fields the snapshot update endpoint
+// accepts. Both are optional and an omitted one is left alone.
+//
+// Removing a description needs ClearDescription rather than an empty string:
+// the API rejects an empty string, and expresses "no description" as a JSON
+// null, which a plain Go string cannot produce.
 type UpdateSnapshotParams struct {
 	Name        string `json:"name,omitempty"`
 	Description string `json:"description,omitempty"`
+
+	// ClearDescription sends `"description": null`, removing the description
+	// instead of setting it. Ignored when Description is non-empty, so the two
+	// cannot contradict each other.
+	//
+	// A separate field rather than a *string, so that existing callers keep
+	// compiling and behaving exactly as before.
+	ClearDescription bool `json:"-"`
+}
+
+// MarshalJSON renders the null that ClearDescription asks for. Without it
+// omitempty allows only a non-empty string or nothing at all.
+func (p UpdateSnapshotParams) MarshalJSON() ([]byte, error) {
+	body := map[string]interface{}{}
+	if p.Name != "" {
+		body["name"] = p.Name
+	}
+	switch {
+	case p.Description != "":
+		body["description"] = p.Description
+	case p.ClearDescription:
+		body["description"] = nil
+	}
+	return json.Marshal(body)
 }
 
 type CreateVolumeFromSnapshotParams struct {
