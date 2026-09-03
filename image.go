@@ -33,6 +33,10 @@ type CreateImageParams struct {
 	Visibility  string   `json:"visibility,omitempty"`
 	IsProtected *bool    `json:"isProtected,omitempty"`
 	Tags        []string `json:"tags,omitempty"`
+	Uefi        *bool    `json:"uefi,omitempty"`
+	// FileSize lets the API refuse an oversized image before any bytes are uploaded.
+	// Optional; when set it must match the size of the file passed to UploadImage.
+	FileSize int64 `json:"fileSize,omitempty"`
 }
 
 type ImagesServiceOp struct {
@@ -51,6 +55,7 @@ type ListImages []struct {
 	MinVolumeSize string `json:"minVolumeSize"`
 	Size          string `json:"size"`
 	Visibility    string `json:"visibility"`
+	Uefi          bool   `json:"uefi"`
 }
 
 type GetImageDetails struct {
@@ -63,6 +68,7 @@ type GetImageDetails struct {
 	Type          string `json:"type"`
 	Visibility    string `json:"visibility"`
 	OsDistro      string `json:"os_distro"`
+	Uefi          bool   `json:"uefi"`
 }
 
 type GetImageVersions map[string][]struct {
@@ -190,9 +196,17 @@ func (i *ImagesServiceOp) CreateImage(ctx context.Context, params CreateImagePar
 	return resp, nil
 }
 
+// uploadImageOptions carries the two values the upload endpoint reads from the query
+// string. fileSize is enforced exactly: the request is refused if the body turns out to
+// be larger or smaller than the size declared here.
+type uploadImageOptions struct {
+	ImageId  string `url:"imageId"`
+	FileSize int64  `url:"fileSize"`
+}
+
 // UploadImage uploads a local file as the binary payload of a previously created image.
-// Note: server-side progress events (delivered over websockets in the web console) are
-// not surfaced here; the call returns once the upload request has been accepted.
+// The call returns once the whole file has been transferred; server-side progress events
+// (delivered over websockets in the web console) are not surfaced here.
 func (i *ImagesServiceOp) UploadImage(ctx context.Context, imageId string, filePath string, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/upload", imagesBasePath)
 	path, err := addOptions(path, opt)
@@ -205,6 +219,18 @@ func (i *ImagesServiceOp) UploadImage(ctx context.Context, imageId string, fileP
 		return "", err
 	}
 	defer file.Close()
+
+	info, err := file.Stat()
+	if err != nil {
+		return "", err
+	}
+
+	// The endpoint takes the image id and the declared size from the query string, not from
+	// the multipart body, so they are appended after any caller-supplied options.
+	path, err = addOptions(path, uploadImageOptions{ImageId: imageId, FileSize: info.Size()})
+	if err != nil {
+		return "", err
+	}
 
 	body := &bytes.Buffer{}
 	writer := multipart.NewWriter(body)
