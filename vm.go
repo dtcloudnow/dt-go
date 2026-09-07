@@ -62,6 +62,8 @@ type GetVirtualMachineDetails struct {
 		VCpus int    `json:"vcpus"`
 		RAM   string `json:"ram"`
 	} `json:"flavor"`
+	Fault   string `json:"fault"`
+	ImageID string `json:"imageId"`
 }
 
 type GetVmNetworkInterfaces []struct {
@@ -119,25 +121,25 @@ type PerformVmActionParams struct {
 }
 
 type AttachNetworkInterfaceToVmParams struct {
-	NetworkId           string    `json:"network_id"`
-	MacAddress          string    `json:"mac_address,omitempty"`
-	FixedIps            []FixedIP `json:"fixed_ips,omitempty"`
-	SecurityGroups      []string  `json:"security_groups,omitempty"`
-	PortSecurityEnabled bool      `json:"port_security_enabled,omitempty"`
+	NetworkId  string `json:"network_id"`
+	MacAddress string `json:"mac_address,omitempty"`
+	FixedIps       []FixedIP `json:"fixed_ips"`
+	SecurityGroups []string  `json:"security_groups,omitempty"`
+	PortSecurityEnabled *bool `json:"port_security_enabled,omitempty"`
 }
 
 type UpdateNetworkInterfaceParams struct {
-	PortSecurityEnabled bool      `json:"port_security_enabled,omitempty"`
-	SecurityGroups      []string  `json:"security_groups,omitempty"`
-	FixedIPs            []FixedIP `json:"fixed_ips,omitempty"`
+	PortSecurityEnabled *bool `json:"port_security_enabled,omitempty"`
+	SecurityGroups []string  `json:"security_groups"`
+	FixedIPs       []FixedIP `json:"fixed_ips"`
 }
 
 type VmNetwork struct {
-	UUID                string    `json:"uuid"`
-	MacAddress          string    `json:"mac_address,omitempty"`
-	FixedIPs            []FixedIP `json:"fixed_ips"`
-	PortSecurityEnabled bool      `json:"port_security_enabled"`
-	SecurityGroups      []string  `json:"security_groups"`
+	UUID       string    `json:"uuid"`
+	MacAddress string    `json:"mac_address,omitempty"`
+	FixedIPs   []FixedIP `json:"fixed_ips"`
+	PortSecurityEnabled *bool    `json:"port_security_enabled,omitempty"`
+	SecurityGroups      []string `json:"security_groups"`
 }
 type VZExtra struct {
 	Name                string `json:"name"`
