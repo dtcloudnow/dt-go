@@ -62,6 +62,8 @@ type GetVirtualMachineDetails struct {
 		VCpus int    `json:"vcpus"`
 		RAM   string `json:"ram"`
 	} `json:"flavor"`
+	Fault   string `json:"fault"`
+	ImageID string `json:"imageId"`
 }
 
 type GetVmNetworkInterfaces []struct {
@@ -119,25 +121,38 @@ type PerformVmActionParams struct {
 }
 
 type AttachNetworkInterfaceToVmParams struct {
-	NetworkId           string    `json:"network_id"`
-	MacAddress          string    `json:"mac_address,omitempty"`
-	FixedIps            []FixedIP `json:"fixed_ips,omitempty"`
-	SecurityGroups      []string  `json:"security_groups,omitempty"`
-	PortSecurityEnabled bool      `json:"port_security_enabled,omitempty"`
+	NetworkId  string `json:"network_id"`
+	MacAddress string `json:"mac_address,omitempty"`
+	// The API validates fixed_ips with `.required()`, so it has to be present
+	// even when empty; omitempty would drop it and earn a 406.
+	FixedIps       []FixedIP `json:"fixed_ips"`
+	SecurityGroups []string  `json:"security_groups,omitempty"`
+	// A pointer for the same reason as VmNetwork's: with a plain bool plus
+	// omitempty, false was indistinguishable from unset and could never be
+	// sent, so port security could not be turned off.
+	PortSecurityEnabled *bool `json:"port_security_enabled,omitempty"`
 }
 
 type UpdateNetworkInterfaceParams struct {
-	PortSecurityEnabled bool      `json:"port_security_enabled,omitempty"`
-	SecurityGroups      []string  `json:"security_groups,omitempty"`
-	FixedIPs            []FixedIP `json:"fixed_ips,omitempty"`
+	PortSecurityEnabled *bool `json:"port_security_enabled,omitempty"`
+	// Neither slice carries omitempty: the update endpoint requires fixed_ips,
+	// and an empty security_groups list is the only way to detach every group
+	// from a port. With omitempty both cases silently became "field absent".
+	SecurityGroups []string  `json:"security_groups"`
+	FixedIPs       []FixedIP `json:"fixed_ips"`
 }
 
 type VmNetwork struct {
-	UUID                string    `json:"uuid"`
-	MacAddress          string    `json:"mac_address,omitempty"`
-	FixedIPs            []FixedIP `json:"fixed_ips"`
-	PortSecurityEnabled bool      `json:"port_security_enabled"`
-	SecurityGroups      []string  `json:"security_groups"`
+	UUID       string    `json:"uuid"`
+	MacAddress string    `json:"mac_address,omitempty"`
+	FixedIPs   []FixedIP `json:"fixed_ips"`
+	// PortSecurityEnabled is a pointer so that "not specified" stays out of the
+	// body entirely. A plain bool was always serialised, which forced
+	// port_security_enabled onto every port: on a network whose own port
+	// security is off, Neutron rejects such a port and the VM cannot be
+	// created. nil means "leave it to the network".
+	PortSecurityEnabled *bool    `json:"port_security_enabled,omitempty"`
+	SecurityGroups      []string `json:"security_groups"`
 }
 type VZExtra struct {
 	Name                string `json:"name"`
