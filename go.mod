@@ -1,4 +1,4 @@
-module github.com/dtcloudnow/dt-go
+module github.com/dtcloudnow/dt-go/v26
 
 go 1.23.2
 

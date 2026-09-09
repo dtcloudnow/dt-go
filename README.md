@@ -9,7 +9,7 @@ used on its own.
 ## Install
 
 ```sh
-go get github.com/dtcloudnow/dt-go
+go get github.com/dtcloudnow/dt-go/v26
 ```
 
 ## Usage
@@ -24,7 +24,7 @@ import (
 	"fmt"
 	"log"
 
-	dtgo "github.com/dtcloudnow/dt-go"
+	dtgo "github.com/dtcloudnow/dt-go/v26"
 )
 
 func main() {
