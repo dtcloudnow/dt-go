@@ -55,7 +55,7 @@ type CreateSecurityGroupParams struct {
 
 type UpdateSecurityGroupParams struct {
 	Name        string `json:"name,omitempty"`
-	Description string `json:"description,omitempty"`
+	Description *string `json:"description,omitempty"`
 }
 
 type CreateSecurityGroup struct {
