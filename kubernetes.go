@@ -159,11 +159,12 @@ type UpdateNodeGroupKubernetesParams struct {
 
 type AddNodeGroupKubernetesParams struct {
 	Name         string             `json:"name"`
-	NodeCount    *int               `json:"node_count"`
+	NodeCount    *int               `json:"node_count,omitempty"`
 	FlavorID     string             `json:"flavor_id"`
-	MinNodeCount *int               `json:"minNodeCount"`
-	MaxNodeCount *int               `json:"maxNodeCount"`
-	ExtraLabels  *map[string]string `json:"extra_labels,omitempty"`
+	AutoScaling  *bool              `json:"autoScaling,omitempty"`
+	MinNodeCount *int               `json:"minNodeCount,omitempty"`
+	MaxNodeCount *int               `json:"maxNodeCount,omitempty"`
+	ExtraLabels  *map[string]string `json:"extraLabels,omitempty"`
 }
 
 type DeleteNodeFromNodeGroupParams struct {
@@ -348,13 +349,13 @@ func (k *KubernetesServiceOp) DeleteNodeFromNodeGroup(ctx context.Context, kuber
 	return jsonResp, resp, err
 }
 
-func (k *KubernetesServiceOp) GenerateConfigYaml(ctx context.Context, kubernetesId string, opt interface{}) (string, error) { // TODO check cli
+func (k *KubernetesServiceOp) GenerateConfigYaml(ctx context.Context, kubernetesId string, opt interface{}) (string, error) {
 	path := fmt.Sprintf("/openstack/kubernetes/%s/config", kubernetesId)
 	path, err := addOptions(path, opt)
 	if err != nil {
 		return "", err
 	}
-	req, err := k.client.NewRequest(ctx, http.MethodGet, path, nil)
+	req, err := k.client.NewRequest(ctx, http.MethodPost, path, nil)
 	if err != nil {
 		return "", err
 	}

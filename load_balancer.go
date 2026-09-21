@@ -97,6 +97,7 @@ type UpdateLoadBalancerParams struct {
 type InsertHeaders struct {
 	XForwardedFor       string `json:"X-Forwarded-For,omitempty"`
 	XForwardedPort      string `json:"X-Forwarded-Port,omitempty"`
+	XForwardedProto     string `json:"X-Forwarded-Proto,omitempty"`
 	XSSLClientCN        string `json:"X-SSL-Client-CN,omitempty"`
 	XSSLClientDN        string `json:"X-SSL-Client-DN,omitempty"`
 	XSSLClientHasCert   string `json:"X-SSL-Client-Has-Cert,omitempty"`
