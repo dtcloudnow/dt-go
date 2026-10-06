@@ -279,6 +279,9 @@ type UpdateLoadBalancerHealthMonitorParams struct {
 	URLPath            *string `json:"url_path,omitempty"`
 }
 
+// CreateLoadBalancerParams is the create body. FloatingIP is "NEW" to allocate
+// an address on ExternalNetworkID, or an existing elastic IP address to attach;
+// the API reads it as floatingIP and drops any other spelling without an error.
 type CreateLoadBalancerParams struct {
 	Name              string `json:"name"`
 	Description       string `json:"description,omitempty"`
@@ -286,7 +289,7 @@ type CreateLoadBalancerParams struct {
 	VipNetworkID      string `json:"vip_network_id,omitempty"`
 	VipSubnetID       string `json:"vip_subnet_id,omitempty"`
 	VipPortID         string `json:"vip_port_id,omitempty"`
-	FloatingIP        string `json:"floatingIp,omitempty"`
+	FloatingIP        string `json:"floatingIP,omitempty"`
 	FlavorID          string `json:"flavorId"`
 	ExternalNetworkID string `json:"external_network_id,omitempty"`
 	NetworkType       string `json:"networkType"`
