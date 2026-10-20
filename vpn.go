@@ -298,12 +298,110 @@ type CreateVPNParams struct {
 	VPN              VPN          `json:"vpn"`
 }
 
+// UpdateVPNParams is the body of UpdateVPN. VPN has to be sent on every update:
+// the endpoint reads its fields unconditionally and fails without it. A field
+// left empty inside it is left unchanged, so peer_id and local_id cannot be
+// cleared through this endpoint.
 type UpdateVPNParams struct {
 	LocalEndpointID  string    `json:"localEndPointId,omitempty"`
 	LocalEndpoint    *Endpoint `json:"localEndPoint,omitempty"`
 	RemoteEndpointID string    `json:"remoteEndPointId,omitempty"`
 	RemoteEndpoint   *Endpoint `json:"remoteEndPoint,omitempty"`
 	VPN              *VPN      `json:"vpn,omitempty"`
+}
+
+// The types below describe the bodies of the methods that return only the raw
+// response. Those methods keep their signatures; decode their body with
+// UnmarshalJSON, e.g. UnmarshalJSON[VPNConnection](body).
+
+// VPNConnection is an IPsec site connection as the platform stores it. It is
+// the body CreateVPN answers with.
+type VPNConnection struct {
+	ID             string    `json:"id"`
+	Name           string    `json:"name"`
+	Description    string    `json:"description"`
+	PeerAddress    string    `json:"peer_address"`
+	PeerID         string    `json:"peer_id"`
+	LocalID        string    `json:"local_id"`
+	RouteMode      string    `json:"route_mode"`
+	Mtu            int       `json:"mtu"`
+	AuthMode       string    `json:"auth_mode"`
+	Psk            string    `json:"psk"`
+	Initiator      string    `json:"initiator"`
+	Dpd            DpdPolicy `json:"dpd"`
+	AdminStateUp   bool      `json:"admin_state_up"`
+	Status         string    `json:"status"`
+	VPNServiceID   string    `json:"vpnservice_id"`
+	IkePolicyID    string    `json:"ikepolicy_id"`
+	IpsecPolicyID  string    `json:"ipsecpolicy_id"`
+	PeerCidrs      []string  `json:"peer_cidrs"`
+	LocalEpGroupID string    `json:"local_ep_group_id"`
+	PeerEpGroupID  string    `json:"peer_ep_group_id"`
+	ProjectID      string    `json:"project_id"`
+}
+
+// VPNEndpointGroup is an endpoint group: the body of GetEndpointDetails,
+// CreateEndpoint and UpdateEndpoint. Endpoints holds subnet ids when Type is
+// "subnet" (the local side of a VPN) and CIDRs when it is "cidr" (the peer side).
+type VPNEndpointGroup struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Type        string   `json:"type"`
+	Endpoints   []string `json:"endpoints"`
+	ProjectID   string   `json:"project_id"`
+}
+
+// IKEPolicyDetails is an IKE policy: the body of GetIKEPolicyDetails,
+// CreateIKEPolicy and UpdateIKEPolicy.
+type IKEPolicyDetails struct {
+	ID                    string   `json:"id"`
+	Name                  string   `json:"name"`
+	Description           string   `json:"description"`
+	AuthAlgorithm         string   `json:"auth_algorithm"`
+	EncryptionAlgorithm   string   `json:"encryption_algorithm"`
+	Phase1NegotiationMode string   `json:"phase1_negotiation_mode"`
+	Lifetime              Lifetime `json:"lifetime"`
+	IkeVersion            string   `json:"ike_version"`
+	Pfs                   string   `json:"pfs"`
+	ProjectID             string   `json:"project_id"`
+}
+
+// IPSECPolicyDetails is an IPsec policy: the body of GetIPSECPolicyDetails,
+// CreateIPSECPolicy and UpdateIPSECPolicy.
+type IPSECPolicyDetails struct {
+	ID                  string   `json:"id"`
+	Name                string   `json:"name"`
+	Description         string   `json:"description"`
+	TransformProtocol   string   `json:"transform_protocol"`
+	AuthAlgorithm       string   `json:"auth_algorithm"`
+	EncryptionAlgorithm string   `json:"encryption_algorithm"`
+	EncapsulationMode   string   `json:"encapsulation_mode"`
+	Lifetime            Lifetime `json:"lifetime"`
+	Pfs                 string   `json:"pfs"`
+	ProjectID           string   `json:"project_id"`
+}
+
+// VPNServiceDetails is a VPN service: the body of GetVPNServiceDetails and
+// UpdateVPNService. CreateVPNService answers with the same object wrapped in a
+// "vpnservice" key; decode that one into CreatedVPNService.
+type VPNServiceDetails struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	SubnetID     string `json:"subnet_id"`
+	RouterID     string `json:"router_id"`
+	FlavorID     string `json:"flavor_id"`
+	AdminStateUp bool   `json:"admin_state_up"`
+	ExternalV4IP string `json:"external_v4_ip"`
+	ExternalV6IP string `json:"external_v6_ip"`
+	Status       string `json:"status"`
+	ProjectID    string `json:"project_id"`
+}
+
+// CreatedVPNService is the body CreateVPNService answers with.
+type CreatedVPNService struct {
+	VPNService VPNServiceDetails `json:"vpnservice"`
 }
 
 // ListVPNs that retrieves the list of vpn connections
