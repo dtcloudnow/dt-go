@@ -2,6 +2,7 @@ package dtgo
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -87,10 +88,28 @@ type ShowSubnetDetails struct {
 }
 
 type UpdateSubnetParams struct {
-	EnableDHCP      bool             `json:"enable_dhcp"`
-	GatewayIP       string           `json:"gateway_ip,omitempty"`
+	EnableDHCP bool `json:"enable_dhcp"`
+	// GatewayIP left empty keeps the subnet's current gateway.
+	GatewayIP string `json:"gateway_ip,omitempty"`
+	// NoGateway removes the subnet's gateway: gateway_ip goes out as null.
+	// GatewayIP is ignored when it is set.
+	NoGateway       bool             `json:"-"`
 	DNSNameservers  []string         `json:"dns_nameservers"`
 	AllocationPools []AllocationPool `json:"allocation_pools"`
+}
+
+// MarshalJSON sends gateway_ip as null when NoGateway is set. An empty string
+// cannot carry that: the field is omitted, and omitted means "keep".
+func (p UpdateSubnetParams) MarshalJSON() ([]byte, error) {
+	type plain UpdateSubnetParams
+	if !p.NoGateway {
+		return json.Marshal(plain(p))
+	}
+	p.GatewayIP = ""
+	return json.Marshal(struct {
+		plain
+		GatewayIP *string `json:"gateway_ip"`
+	}{plain: plain(p)})
 }
 
 type CreateNetworkRequest struct {

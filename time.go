@@ -6,17 +6,10 @@ import (
 	"time"
 )
 
-// Time is the timestamp type used by every dtgo response struct.
-//
-// It exists because the API emits timestamps without a timezone, e.g.
-// "2026-07-08T10:35:17.781065". encoding/json only understands RFC 3339, so a
-// plain time.Time field fails to unmarshal — and since Go's decoder stops at
-// the first bad field, every field declared after it is silently left at its
-// zero value. Wrapping the timestamp in a type that accepts the formats the API
-// actually produces keeps the rest of the response intact.
-//
-// Time embeds time.Time, so the usual accessors (IsZero, Format, Before, ...)
-// work directly on it.
+// Time is the timestamp type of every dtgo response struct. The API sends
+// timestamps without a timezone ("2026-07-08T10:35:17.781065"), which a plain
+// time.Time cannot decode, and the decoder then leaves every later field zero.
+// Time accepts the API's formats and embeds time.Time for the usual accessors.
 type Time struct {
 	time.Time
 
@@ -35,11 +28,9 @@ var timeFormats = []string{
 	"2006-01-02",
 }
 
-// UnmarshalJSON decodes any of the formats listed in timeFormats. An empty,
-// null or unrecognised value leaves the timestamp zero and reports no error:
-// failing here would abort the decode of the surrounding struct, which is the
-// very problem this type was introduced to avoid. Raw always holds the original
-// value so an unparsed timestamp is still visible.
+// UnmarshalJSON decodes any of timeFormats. An empty, null or unknown value
+// leaves the time zero without an error, so the rest of the struct still
+// decodes; Raw keeps the value as sent.
 func (t *Time) UnmarshalJSON(data []byte) error {
 	if bytes.Equal(data, []byte("null")) {
 		*t = Time{}
@@ -78,8 +69,5 @@ func (t Time) MarshalJSON() ([]byte, error) {
 	return json.Marshal(t.Format(time.RFC3339Nano))
 }
 
-// Deliberately no String method: the embedded time.Time's is promoted instead,
-// so a Time renders exactly as a time.Time always did. Defining one here would
-// silently change every %v and every table cell that prints a timestamp
-// throughout dt-cli and the Terraform provider — a rendering change is not what
-// this type is for. Use .Raw when you need the value the API actually sent.
+// No String method on purpose: the promoted time.Time one keeps every printed
+// timestamp as it was. Use .Raw for the value the API sent.

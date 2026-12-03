@@ -298,6 +298,10 @@ type CreateVPNParams struct {
 	VPN              VPN          `json:"vpn"`
 }
 
+// UpdateVPNParams is the body of UpdateVPN. VPN has to be sent on every update:
+// the endpoint reads its fields unconditionally and fails without it. A field
+// left empty inside it is left unchanged, so peer_id and local_id cannot be
+// cleared through this endpoint.
 type UpdateVPNParams struct {
 	LocalEndpointID  string    `json:"localEndPointId,omitempty"`
 	LocalEndpoint    *Endpoint `json:"localEndPoint,omitempty"`
@@ -306,7 +310,101 @@ type UpdateVPNParams struct {
 	VPN              *VPN      `json:"vpn,omitempty"`
 }
 
-// ListVPNs that retrieves the list of vpn connections
+// The types below describe the bodies of the methods that return only the raw
+// response. Those methods keep their signatures; decode their body with
+// UnmarshalJSON, e.g. UnmarshalJSON[VPNConnection](body).
+
+// VPNConnection is an IPsec site connection as the platform stores it. It is
+// the body CreateVPN answers with.
+type VPNConnection struct {
+	ID             string    `json:"id"`
+	Name           string    `json:"name"`
+	Description    string    `json:"description"`
+	PeerAddress    string    `json:"peer_address"`
+	PeerID         string    `json:"peer_id"`
+	LocalID        string    `json:"local_id"`
+	RouteMode      string    `json:"route_mode"`
+	Mtu            int       `json:"mtu"`
+	AuthMode       string    `json:"auth_mode"`
+	Psk            string    `json:"psk"`
+	Initiator      string    `json:"initiator"`
+	Dpd            DpdPolicy `json:"dpd"`
+	AdminStateUp   bool      `json:"admin_state_up"`
+	Status         string    `json:"status"`
+	VPNServiceID   string    `json:"vpnservice_id"`
+	IkePolicyID    string    `json:"ikepolicy_id"`
+	IpsecPolicyID  string    `json:"ipsecpolicy_id"`
+	PeerCidrs      []string  `json:"peer_cidrs"`
+	LocalEpGroupID string    `json:"local_ep_group_id"`
+	PeerEpGroupID  string    `json:"peer_ep_group_id"`
+	ProjectID      string    `json:"project_id"`
+}
+
+// VPNEndpointGroup is an endpoint group: the body of GetEndpointDetails,
+// CreateEndpoint and UpdateEndpoint. Endpoints holds subnet ids when Type is
+// "subnet" (the local side of a VPN) and CIDRs when it is "cidr" (the peer side).
+type VPNEndpointGroup struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Type        string   `json:"type"`
+	Endpoints   []string `json:"endpoints"`
+	ProjectID   string   `json:"project_id"`
+}
+
+// IKEPolicyDetails is an IKE policy: the body of GetIKEPolicyDetails,
+// CreateIKEPolicy and UpdateIKEPolicy.
+type IKEPolicyDetails struct {
+	ID                    string   `json:"id"`
+	Name                  string   `json:"name"`
+	Description           string   `json:"description"`
+	AuthAlgorithm         string   `json:"auth_algorithm"`
+	EncryptionAlgorithm   string   `json:"encryption_algorithm"`
+	Phase1NegotiationMode string   `json:"phase1_negotiation_mode"`
+	Lifetime              Lifetime `json:"lifetime"`
+	IkeVersion            string   `json:"ike_version"`
+	Pfs                   string   `json:"pfs"`
+	ProjectID             string   `json:"project_id"`
+}
+
+// IPSECPolicyDetails is an IPsec policy: the body of GetIPSECPolicyDetails,
+// CreateIPSECPolicy and UpdateIPSECPolicy.
+type IPSECPolicyDetails struct {
+	ID                  string   `json:"id"`
+	Name                string   `json:"name"`
+	Description         string   `json:"description"`
+	TransformProtocol   string   `json:"transform_protocol"`
+	AuthAlgorithm       string   `json:"auth_algorithm"`
+	EncryptionAlgorithm string   `json:"encryption_algorithm"`
+	EncapsulationMode   string   `json:"encapsulation_mode"`
+	Lifetime            Lifetime `json:"lifetime"`
+	Pfs                 string   `json:"pfs"`
+	ProjectID           string   `json:"project_id"`
+}
+
+// VPNServiceDetails is a VPN service: the body of GetVPNServiceDetails and
+// UpdateVPNService. CreateVPNService answers with the same object wrapped in a
+// "vpnservice" key; decode that one into CreatedVPNService.
+type VPNServiceDetails struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	SubnetID     string `json:"subnet_id"`
+	RouterID     string `json:"router_id"`
+	FlavorID     string `json:"flavor_id"`
+	AdminStateUp bool   `json:"admin_state_up"`
+	ExternalV4IP string `json:"external_v4_ip"`
+	ExternalV6IP string `json:"external_v6_ip"`
+	Status       string `json:"status"`
+	ProjectID    string `json:"project_id"`
+}
+
+// CreatedVPNService is the body CreateVPNService answers with.
+type CreatedVPNService struct {
+	VPNService VPNServiceDetails `json:"vpnservice"`
+}
+
+// ListVPNs retrieves the list of vpn connections
 func (v *VPNsServiceOp) ListVPNs(ctx context.Context, opt interface{}) (ListVPNs, string, error) {
 	path := vpnBasePath
 	path, err := addOptions(path, opt)
@@ -325,7 +423,7 @@ func (v *VPNsServiceOp) ListVPNs(ctx context.Context, opt interface{}) (ListVPNs
 	return jsonResp, resp, err
 }
 
-// GetVPNDetails that retrieves the details of a vpn connection
+// GetVPNDetails retrieves the details of a vpn connection
 func (v *VPNsServiceOp) GetVPNDetails(ctx context.Context, id string, opt interface{}) (GetVPNDetails, string, error) {
 	path := fmt.Sprintf("%s/%s/details", vpnBasePath, id)
 	path, err := addOptions(path, opt)
@@ -344,7 +442,7 @@ func (v *VPNsServiceOp) GetVPNDetails(ctx context.Context, id string, opt interf
 	return jsonResp, resp, err
 }
 
-// GetVPNEndpoints that retrieves the endpoints of a vpn connection
+// GetVPNEndpoints retrieves the endpoints of a vpn connection
 func (v *VPNsServiceOp) GetVPNEndpoints(ctx context.Context, id string, opt interface{}) (GetVPNEndpoints, string, error) {
 	path := fmt.Sprintf("%s/%s/endpoints", vpnBasePath, id)
 	path, err := addOptions(path, opt)
@@ -363,7 +461,7 @@ func (v *VPNsServiceOp) GetVPNEndpoints(ctx context.Context, id string, opt inte
 	return jsonResp, resp, err
 }
 
-// GetVPNPolicies that retrieves the policies of a vpn connection
+// GetVPNPolicies retrieves the policies of a vpn connection
 func (v *VPNsServiceOp) GetVPNPolicies(ctx context.Context, id string, opt interface{}) (GetVPNPolicies, string, error) {
 	path := fmt.Sprintf("%s/%s/policies", vpnBasePath, id)
 	path, err := addOptions(path, opt)
@@ -382,7 +480,7 @@ func (v *VPNsServiceOp) GetVPNPolicies(ctx context.Context, id string, opt inter
 	return jsonResp, resp, err
 }
 
-// DeleteVPN that deletes a vpn connection
+// DeleteVPN deletes a vpn connection
 func (v *VPNsServiceOp) DeleteVPN(ctx context.Context, id string, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s", vpnBasePath, id)
 	path, err := addOptions(path, opt)
@@ -400,7 +498,7 @@ func (v *VPNsServiceOp) DeleteVPN(ctx context.Context, id string, opt interface{
 	return resp, nil
 }
 
-// ListVPNServices that retrieves the list of vpn services
+// ListVPNServices retrieves the list of vpn services
 func (v *VPNsServiceOp) ListVPNServices(ctx context.Context, opt interface{}) (ListVPNServices, string, error) {
 	path := fmt.Sprintf("%s/service", vpnBasePath)
 	path, err := addOptions(path, opt)
@@ -419,7 +517,7 @@ func (v *VPNsServiceOp) ListVPNServices(ctx context.Context, opt interface{}) (L
 	return jsonResp, resp, err
 }
 
-// RestartVPN that restarts a vpn connection
+// RestartVPN restarts a vpn connection
 func (v *VPNsServiceOp) RestartVPN(ctx context.Context, id string, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/restart", vpnBasePath, id)
 	path, err := addOptions(path, opt)
@@ -437,7 +535,7 @@ func (v *VPNsServiceOp) RestartVPN(ctx context.Context, id string, opt interface
 	return resp, nil
 }
 
-// ListIKEPolicies that retrieves the list of ike policies
+// ListIKEPolicies retrieves the list of ike policies
 func (v *VPNsServiceOp) ListIKEPolicies(ctx context.Context, opt interface{}) (ListIKEPolicies, string, error) {
 	path := fmt.Sprintf("%s/ike", vpnBasePath)
 	path, err := addOptions(path, opt)
@@ -456,7 +554,7 @@ func (v *VPNsServiceOp) ListIKEPolicies(ctx context.Context, opt interface{}) (L
 	return jsonResp, resp, err
 }
 
-// CreateIKEPolicy that creates a new ike policy
+// CreateIKEPolicy creates a new ike policy
 func (v *VPNsServiceOp) CreateIKEPolicy(ctx context.Context, id string, params CreateIKEPolicyParams, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/ike", vpnBasePath, id)
 	path, err := addOptions(path, opt)
@@ -474,7 +572,7 @@ func (v *VPNsServiceOp) CreateIKEPolicy(ctx context.Context, id string, params C
 	return resp, nil
 }
 
-// UpdateIKEPolicy that updates an existing ike policy
+// UpdateIKEPolicy updates an existing ike policy
 func (v *VPNsServiceOp) UpdateIKEPolicy(ctx context.Context, id string, policyId string, params UpdateIKEPolicyParams, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/ike/%s", vpnBasePath, id, policyId)
 	path, err := addOptions(path, opt)
@@ -492,7 +590,7 @@ func (v *VPNsServiceOp) UpdateIKEPolicy(ctx context.Context, id string, policyId
 	return resp, nil
 }
 
-// DeleteIKEPolicy that deletes an existing ike policy
+// DeleteIKEPolicy deletes an existing ike policy
 func (v *VPNsServiceOp) DeleteIKEPolicy(ctx context.Context, id string, policyId string, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/ike/%s", vpnBasePath, id, policyId)
 	path, err := addOptions(path, opt)
@@ -510,7 +608,7 @@ func (v *VPNsServiceOp) DeleteIKEPolicy(ctx context.Context, id string, policyId
 	return resp, nil
 }
 
-// ListEndpointPolicies that retrieves the list of endpoint policies
+// ListEndpointPolicies retrieves the list of endpoint policies
 func (v *VPNsServiceOp) ListEndpointPolicies(ctx context.Context, opt interface{}) (ListEndpointPolicies, string, error) {
 	path := fmt.Sprintf("%s/endpoint", vpnBasePath)
 	path, err := addOptions(path, opt)
@@ -529,7 +627,7 @@ func (v *VPNsServiceOp) ListEndpointPolicies(ctx context.Context, opt interface{
 	return jsonResp, resp, err
 }
 
-// CreateEndpoint that creates a new endpoint
+// CreateEndpoint creates a new endpoint
 func (v *VPNsServiceOp) CreateEndpoint(ctx context.Context, id string, params CreateEndpointParams, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/endpoint", vpnBasePath, id)
 	path, err := addOptions(path, opt)
@@ -547,7 +645,7 @@ func (v *VPNsServiceOp) CreateEndpoint(ctx context.Context, id string, params Cr
 	return resp, nil
 }
 
-// UpdateEndpoint that updates an existing endpoint
+// UpdateEndpoint updates an existing endpoint
 func (v *VPNsServiceOp) UpdateEndpoint(ctx context.Context, id string, endpointId string, params UpdateEndpointParams, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/endpoint/%s", vpnBasePath, id, endpointId)
 	path, err := addOptions(path, opt)
@@ -565,7 +663,7 @@ func (v *VPNsServiceOp) UpdateEndpoint(ctx context.Context, id string, endpointI
 	return resp, nil
 }
 
-// DeleteEndpoint that deletes an existing endpoint
+// DeleteEndpoint deletes an existing endpoint
 func (v *VPNsServiceOp) DeleteEndpoint(ctx context.Context, id string, endpointId string, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/endpoint/%s", vpnBasePath, id, endpointId)
 	path, err := addOptions(path, opt)
@@ -583,7 +681,7 @@ func (v *VPNsServiceOp) DeleteEndpoint(ctx context.Context, id string, endpointI
 	return resp, nil
 }
 
-// ListIPSECPolicies that retrieves the list of ipsec policies
+// ListIPSECPolicies retrieves the list of ipsec policies
 func (v *VPNsServiceOp) ListIPSECPolicies(ctx context.Context, opt interface{}) (ListIPSECPolicies, string, error) {
 	path := fmt.Sprintf("%s/ipsec", vpnBasePath)
 	path, err := addOptions(path, opt)
@@ -602,7 +700,7 @@ func (v *VPNsServiceOp) ListIPSECPolicies(ctx context.Context, opt interface{}) 
 	return jsonResp, resp, err
 }
 
-// CreateIPSECPolicy that creates a new ipsec policy
+// CreateIPSECPolicy creates a new ipsec policy
 func (v *VPNsServiceOp) CreateIPSECPolicy(ctx context.Context, id string, params CreateIPSECPolicyParams, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/ipsec", vpnBasePath, id)
 	path, err := addOptions(path, opt)
@@ -620,7 +718,7 @@ func (v *VPNsServiceOp) CreateIPSECPolicy(ctx context.Context, id string, params
 	return resp, nil
 }
 
-// UpdateIPSECPolicy that updates an existing ipsec policy
+// UpdateIPSECPolicy updates an existing ipsec policy
 func (v *VPNsServiceOp) UpdateIPSECPolicy(ctx context.Context, id string, policyId string, params UpdateIPSECPolicyParams, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/ipsec/%s", vpnBasePath, id, policyId)
 	path, err := addOptions(path, opt)
@@ -638,7 +736,7 @@ func (v *VPNsServiceOp) UpdateIPSECPolicy(ctx context.Context, id string, policy
 	return resp, nil
 }
 
-// DeleteIPSECPolicy that deletes an existing ipsec policy
+// DeleteIPSECPolicy deletes an existing ipsec policy
 func (v *VPNsServiceOp) DeleteIPSECPolicy(ctx context.Context, id string, policyId string, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s/ipsec/%s", vpnBasePath, id, policyId)
 	path, err := addOptions(path, opt)
@@ -656,7 +754,7 @@ func (v *VPNsServiceOp) DeleteIPSECPolicy(ctx context.Context, id string, policy
 	return resp, nil
 }
 
-// CreateVPN that creates a new vpn connection
+// CreateVPN creates a new vpn connection
 func (v *VPNsServiceOp) CreateVPN(ctx context.Context, params CreateVPNParams, opt interface{}) (string, error) {
 	path := vpnBasePath
 	path, err := addOptions(path, opt)
@@ -674,7 +772,7 @@ func (v *VPNsServiceOp) CreateVPN(ctx context.Context, params CreateVPNParams, o
 	return resp, nil
 }
 
-// UpdateVPN that updates an existing vpn connection
+// UpdateVPN updates an existing vpn connection
 func (v *VPNsServiceOp) UpdateVPN(ctx context.Context, id string, params UpdateVPNParams, opt interface{}) (string, error) {
 	path := fmt.Sprintf("%s/%s", vpnBasePath, id)
 	path, err := addOptions(path, opt)
